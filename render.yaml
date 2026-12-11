@@ -1,9 +1,13 @@
-# Render blueprint. Import the repo and Render reads this.
+# Render blueprint — provisions the web service AND its database.
 #
-# The database is deliberately NOT defined here: Render's free Postgres
-# expires 30 days after creation and has no backups. Point DATABASE_URL at a
-# Supabase (or Neon) pooler URI instead — that is also what provides pg_cron
-# for the 5-minute ingestion schedule.
+# Render's free Postgres expires 30 days after creation and has no backups.
+# That is fine for an evaluation window and removes a setup step; for anything
+# longer, point DATABASE_URL at Supabase or Neon instead.
+databases:
+  - name: wire-db
+    plan: free
+    postgresMajorVersion: "16"
+
 services:
   - type: web
     name: wire
@@ -16,17 +20,20 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Free web services spin down after 15 minutes without traffic, and
-      # cold start takes ~1 minute. The external 5-minute cron that drives
-      # ingestion also keeps this awake, so the two needs cancel out.
+      # Wired automatically from the database above.
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: wire-db
+          property: connectionString
+      # Free web services spin down after 15 minutes idle with a ~1 minute
+      # cold start. The 5-minute ingestion cron also keeps this warm, so the
+      # two requirements cancel out.
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: CRON_SECRET
-        sync: false
+        generateValue: true
       - key: ADMIN_PASSWORD
         sync: false
       - key: NEXT_PUBLIC_SITE_URL

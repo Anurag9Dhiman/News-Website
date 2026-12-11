@@ -1,0 +1,10 @@
+var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/api/status/route.js")
+R.c("server/chunks/[externals]__1-xixcoal46li._.js")
+R.c("server/chunks/node_modules_next_0u3bo_4pyzqu3._.js")
+R.c("server/chunks/_1e_6lrlg9ml3-._.js")
+R.c("server/chunks/src_lib_pipeline_tick_ts_0ahs10fx-d3_c._.js")
+R.c("server/chunks/src_lib_db_ts_12rrbm4_je1ts._.js")
+R.c("server/chunks/[root-of-the-server]__1pepfffscadrq._.js")
+R.c("server/chunks/_next-internal_server_app_api_status_route_actions_mjs_1_49noxe2u_a2._.js")
+R.m(92053)
+module.exports=R.m(92053).exports

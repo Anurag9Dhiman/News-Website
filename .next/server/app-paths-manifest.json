@@ -1,0 +1,18 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/about/page": "app/about/page.js",
+  "/admin/page": "app/admin/page.js",
+  "/api/collect/route": "app/api/collect/route.js",
+  "/api/pipeline/tick/route": "app/api/pipeline/tick/route.js",
+  "/api/status/route": "app/api/status/route.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/feed.xml/route": "app/feed.xml/route.js",
+  "/live/page": "app/live/page.js",
+  "/page": "app/page.js",
+  "/robots.txt/route": "app/robots.txt/route.js",
+  "/sitemap.xml/route": "app/sitemap.xml/route.js",
+  "/status/page": "app/status/page.js",
+  "/story/[slug]/page": "app/story/[slug]/page.js",
+  "/topic/[slug]/page": "app/topic/[slug]/page.js"
+}

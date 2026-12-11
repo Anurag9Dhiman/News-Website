@@ -1,0 +1,18 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/about/page": "/about",
+  "/admin/page": "/admin",
+  "/api/collect/route": "/api/collect",
+  "/api/pipeline/tick/route": "/api/pipeline/tick",
+  "/api/status/route": "/api/status",
+  "/favicon.ico/route": "/favicon.ico",
+  "/feed.xml/route": "/feed.xml",
+  "/live/page": "/live",
+  "/page": "/",
+  "/robots.txt/route": "/robots.txt",
+  "/sitemap.xml/route": "/sitemap.xml",
+  "/status/page": "/status",
+  "/story/[slug]/page": "/story/[slug]",
+  "/topic/[slug]/page": "/topic/[slug]"
+}
