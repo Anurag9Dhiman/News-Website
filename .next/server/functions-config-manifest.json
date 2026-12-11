@@ -10,6 +10,9 @@
         }
       ]
     },
+    "/api/admin/migrate": {
+      "maxDuration": 60
+    },
     "/api/pipeline/tick": {
       "maxDuration": 60
     }

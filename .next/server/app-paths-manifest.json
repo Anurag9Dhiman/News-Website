@@ -3,6 +3,7 @@
   "/_not-found/page": "app/_not-found/page.js",
   "/about/page": "app/about/page.js",
   "/admin/page": "app/admin/page.js",
+  "/api/admin/migrate/route": "app/api/admin/migrate/route.js",
   "/api/collect/route": "app/api/collect/route.js",
   "/api/pipeline/tick/route": "app/api/pipeline/tick/route.js",
   "/api/status/route": "app/api/status/route.js",

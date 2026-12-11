@@ -183,7 +183,7 @@ Write the merged account. Cite source indices on every bullet.`}(d),schema:bu,sc
          set finished_at = now(), ok = false, error = ${d.message},
              counts = ${c.B.json({...f,durationMs:a})}
        where id = ${h.id}
-    `,d}},"s",0,async function(){let[a]=await c.B`
+    `,d}},"s",0,async function(){try{return await async function(){let[a]=await c.B`
     select finished_at as at, ok, counts, trigger
       from pipeline_runs
      where stage = 'tick' and finished_at is not null
@@ -200,6 +200,6 @@ Write the merged account. Cite source indices on every bullet.`}(d),schema:bu,sc
            (select count(*)::text from stories)                             as stories,
            (select count(*)::text from stories where status = 'summarized') as summarized,
            (select max(fetched_at) from articles)                           as last_article
-  `,e=a?.at?(Date.now()-new Date(a.at).getTime())/6e4:null;return{lastTickAt:a?.at??null,lastTickOk:a?.ok??null,lastTickTrigger:a?.trigger??null,minutesSinceLastTick:null===e?null:+e.toFixed(1),healthy:null!==e&&e<=20,totals:d,sources:b}}],87176)}];
+  `,e=a?.at?(Date.now()-new Date(a.at).getTime())/6e4:null;return{lastTickAt:a?.at??null,lastTickOk:a?.ok??null,lastTickTrigger:a?.trigger??null,minutesSinceLastTick:null===e?null:+e.toFixed(1),healthy:null!==e&&e<=20,totals:d,sources:b}}()}catch(a){if("42P01"===a.code)return{lastTickAt:null,lastTickOk:null,lastTickTrigger:null,minutesSinceLastTick:null,healthy:!1,totals:{articles:"0",stories:"0",summarized:"0",last_article:null},sources:[]};throw a}}],87176)}];
 
 //# sourceMappingURL=src_lib_pipeline_tick_ts_0ahs10fx-d3_c._.js.map

@@ -71,6 +71,12 @@
       "namedRegex": "^/admin(?:/)?$"
     },
     {
+      "page": "/api/admin/migrate",
+      "regex": "^/api/admin/migrate(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/migrate(?:/)?$"
+    },
+    {
       "page": "/api/collect",
       "regex": "^/api/collect(?:/)?$",
       "routeKeys": {},

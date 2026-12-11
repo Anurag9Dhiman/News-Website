@@ -78,6 +78,22 @@ export async function runTick(trigger: string): Promise<TickResult> {
 
 /** Freshness, per source and overall. Powers /status and the admin panel. */
 export async function pipelineStatus() {
+  try {
+    return await readStatus();
+  } catch (err) {
+    if ((err as { code?: string }).code === "42P01") {
+      return {
+        lastTickAt: null, lastTickOk: null, lastTickTrigger: null,
+        minutesSinceLastTick: null, healthy: false,
+        totals: { articles: "0", stories: "0", summarized: "0", last_article: null },
+        sources: [] as unknown as Awaited<ReturnType<typeof readStatus>>["sources"],
+      };
+    }
+    throw err;
+  }
+}
+
+async function readStatus() {
   const [last] = await sql<{ at: Date | null; ok: boolean | null; counts: unknown; trigger: string | null }[]>`
     select finished_at as at, ok, counts, trigger
       from pipeline_runs

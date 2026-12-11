@@ -1,5 +1,28 @@
 import { sql } from "@/lib/db";
 
+/**
+ * Survive a database that has no schema yet.
+ *
+ * On a fresh deploy the build runs before any migration, and the homepage is
+ * pre-rendered — so a missing table takes down the whole build, leaving no
+ * running app from which to migrate. That deadlock is worse than an empty
+ * page, so a missing relation degrades to "no stories" and the real empty
+ * state renders. Any other database error still throws.
+ */
+async function tolerateMissingSchema<T>(work: Promise<readonly T[]>, fallback: T[] = []): Promise<readonly T[]> {
+  try {
+    return await work;
+  } catch (err) {
+    const e = err as { code?: string; message?: string };
+    // 42P01 undefined_table, 42704 undefined_object (the vector type)
+    if (e.code === "42P01" || e.code === "42704") {
+      console.warn("[wire] schema not initialised yet — run POST /api/admin/migrate");
+      return fallback;
+    }
+    throw err;
+  }
+}
+
 export interface Bullet { text: string; source_ids: string[] }
 export interface Disagreement {
   claim: string;
@@ -45,7 +68,7 @@ const CARD_FIELDS = sql`
  */
 export async function getTopStories(opts: { limit?: number; topic?: string } = {}) {
   const { limit = 40, topic } = opts;
-  return sql<StoryCard[]>`
+  return tolerateMissingSchema<StoryCard>(sql<StoryCard[]>`
     select ${CARD_FIELDS}
       from stories s
      where s.last_article_at > now() - interval '48 hours'
@@ -60,7 +83,7 @@ export async function getTopStories(opts: { limit?: number; topic?: string } = {
        + ln(1 + s.heat) * 0.8
      ) desc
      limit ${limit}
-  `;
+  `);
 }
 
 export async function getStoryBySlug(slug: string) {
@@ -106,20 +129,20 @@ export async function getStoryTimeline(storyId: string) {
 }
 
 export async function getLiveFeed(limit = 30) {
-  return sql<{ title: string | null; publisher: string | null; url: string; fetched_at: Date;
+  return tolerateMissingSchema(sql<{ title: string | null; publisher: string | null; url: string; fetched_at: Date;
                kind: string; slug: string | null }[]>`
     select a.title, a.publisher, a.url, a.fetched_at, a.kind, s.slug
       from articles a left join stories s on s.id = a.story_id
      order by a.fetched_at desc
      limit ${limit}
-  `;
+  `);
 }
 
 export async function getTopics() {
-  return sql<{ topic: string; n: number }[]>`
+  return tolerateMissingSchema<{ topic: string; n: number }>(sql<{ topic: string; n: number }[]>`
     select topic, count(*)::int as n
       from stories
      where topic is not null and last_article_at > now() - interval '48 hours'
      group by topic order by count(*) desc
-  `;
+  `);
 }
