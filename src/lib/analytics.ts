@@ -199,6 +199,40 @@ export async function getLlmUsage(hours = 24) {
   `;
 }
 
+export interface GroundednessSnapshot {
+  measuredAt: string; judged: number; supported: number;
+  partial: number; unsupported: number; rate: number; judgeModel: string;
+}
+
+/** Last recorded semantic-groundedness measurement, if one has been run. */
+export async function getGroundedness(): Promise<GroundednessSnapshot | null> {
+  const [row] = await sql<{ v: GroundednessSnapshot }[]>`select v from kv where k = 'groundedness'`;
+  return row?.v ?? null;
+}
+
+/**
+ * Core Web Vitals at p75 — the percentile the thresholds are defined against,
+ * grouped by route template so a regression in one page type is visible
+ * instead of averaged away across hundreds of story URLs.
+ */
+const CWV_GOOD: Record<string, number> = { LCP: 2500, INP: 200, CLS: 100, TTFB: 800, FCP: 1800 };
+
+export async function getWebVitals(hours = 24) {
+  const rows = await sql<{ path: string; metric: string; p75: number; samples: number }[]>`
+    select path,
+           target                                                        as metric,
+           percentile_cont(0.75) within group (order by value)::int      as p75,
+           count(*)::int                                                 as samples
+      from events
+     where name = 'web_vital' and is_bot = false and value is not null
+       and ts > now() - ${`${hours} hours`}::interval
+     group by path, target
+     having count(*) >= 3
+     order by path, target
+  `;
+  return rows.map((r) => ({ ...r, good: r.p75 <= (CWV_GOOD[r.metric] ?? Infinity) }));
+}
+
 export async function getRecentTicks(limit = 12) {
   return sql<{ id: number; started_at: Date; finished_at: Date | null; ok: boolean | null;
                trigger: string | null; counts: Record<string, unknown> }[]>`

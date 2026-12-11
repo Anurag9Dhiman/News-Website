@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Masthead from "@/components/Masthead";
 import { getStoryBySlug, getStorySources, getStoryTimeline } from "@/lib/queries";
 import { clockTime, timeAgo } from "@/lib/format";
+import StoryJsonLd from "@/components/StoryJsonLd";
+import { siteOrigin } from "@/lib/site";
 
 export const revalidate = 60;
 
@@ -24,9 +26,10 @@ export default async function StoryPage({ params }: Props) {
   const story = await getStoryBySlug(slug);
   if (!story) notFound();
 
-  const [sources, timeline] = await Promise.all([
+  const [sources, timeline, origin] = await Promise.all([
     getStorySources(story.id),
     getStoryTimeline(story.id),
+    siteOrigin(),
   ]);
 
   const byId = new Map(sources.map((s) => [s.id, s]));
@@ -35,6 +38,7 @@ export default async function StoryPage({ params }: Props) {
 
   return (
     <div data-page-story-id={story.id}>
+      <StoryJsonLd story={story} sources={sources} origin={origin} />
       <Masthead />
 
       <main className="mx-auto max-w-3xl px-5 py-8">
@@ -58,6 +62,10 @@ export default async function StoryPage({ params }: Props) {
             resolvable source never reaches this page. */}
         {story.bullets?.length > 0 && (
           <section className="rule mt-7 pt-6">
+            <p className="mono mb-4 text-[color:var(--color-ink-faint)]">
+              Summary generated from the {sources.length} source{sources.length === 1 ? "" : "s"} below.
+              Each point lists the outlets that support it.
+            </p>
             <ul className="space-y-4">
               {story.bullets.map((b, i) => (
                 <li key={i}>

@@ -3,8 +3,9 @@ import { Bars, Panel, Stat } from "@/components/admin/Stat";
 import { pipelineStatus } from "@/lib/pipeline/tick";
 import { timeAgo } from "@/lib/format";
 import {
-  getBreakdown, getDeadStories, getLlmUsage, getOutboundByPublisher, getOverview,
-  getPipelineMetrics, getRecentTicks, getTopStoriesByEngagement, getTrafficByHour,
+  getBreakdown, getDeadStories, getGroundedness, getLlmUsage, getOutboundByPublisher,
+  getOverview, getPipelineMetrics, getRecentTicks, getTopStoriesByEngagement, getTrafficByHour,
+  getWebVitals,
 } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +27,12 @@ export default async function AdminPage({
   const { h } = await searchParams;
   const hours = Math.min(Math.max(Number(h ?? 24) || 24, 1), 168);
 
-  const [overview, topStories, outbound, traffic, referrers, devices, dead, pipeline, llm, ticks, status] =
+  const [overview, topStories, outbound, traffic, referrers, devices, dead, pipeline, llm, ticks, status, grounding, vitals] =
     await Promise.all([
       getOverview(hours), getTopStoriesByEngagement(hours), getOutboundByPublisher(hours),
       getTrafficByHour(hours), getBreakdown("referrer", hours), getBreakdown("device", hours),
       getDeadStories(), getPipelineMetrics(hours), getLlmUsage(hours), getRecentTicks(), pipelineStatus(),
+      getGroundedness(), getWebVitals(hours),
     ]);
 
   const maxTraffic = Math.max(1, ...traffic.map((t) => t.pageviews));
@@ -155,6 +157,55 @@ export default async function AdminPage({
           <Stat label="pending" value={pipeline.pending} />
           <Stat label="failed" value={pipeline.failed} />
         </div>
+      </Panel>
+
+      <Panel
+        title="Editorial quality"
+        note="does a cited source actually support the claim? judged by a different model from the one that wrote it"
+      >
+        {!grounding ? (
+          <p className="text-[color:var(--color-ink-faint)]">
+            Not measured yet — run <code className="mono">npm run eval:groundedness</code>.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+            <Stat label="fully supported" value={pct(grounding.rate)}
+                  sub={`${grounding.supported}/${grounding.judged} claims`} />
+            <Stat label="partial" value={grounding.partial} sub="gist right, detail off" />
+            <Stat label="unsupported" value={grounding.unsupported} sub="not in cited source" />
+            <Stat label="judged by" value={grounding.judgeModel.split("/")[0]}
+                  sub={timeAgo(grounding.measuredAt)} />
+          </div>
+        )}
+      </Panel>
+
+      <Panel title="Core Web Vitals" note="real users, p75 by route group — field data, not a lab score">
+        {vitals.length === 0 ? (
+          <p className="text-[color:var(--color-ink-faint)]">No field data yet.</p>
+        ) : (
+          <table className="w-full text-[0.85rem]">
+            <thead>
+              <tr className="mono text-left text-[color:var(--color-ink-faint)]">
+                <th className="pb-2 font-normal">route</th>
+                <th className="pb-2 font-normal">metric</th>
+                <th className="pb-2 text-right font-normal">p75</th>
+                <th className="pb-2 text-right font-normal">samples</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[color:var(--color-rule)]">
+              {vitals.map((v) => (
+                <tr key={`${v.path}-${v.metric}`}>
+                  <td className="mono py-1.5">{v.path}</td>
+                  <td className="mono py-1.5">{v.metric}</td>
+                  <td className={`mono py-1.5 text-right tabular-nums ${v.good ? "" : "signal"}`}>
+                    {v.metric === "CLS" ? (v.p75 / 1000).toFixed(3) : `${v.p75}ms`}
+                  </td>
+                  <td className="mono py-1.5 text-right tabular-nums text-[color:var(--color-ink-faint)]">{v.samples}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Panel>
 
       <Panel title="Source health" note="per-adapter, most recent fetch">

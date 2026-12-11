@@ -30,6 +30,19 @@ export default function AboutPage() {
           </section>
 
           <section>
+            <h2 className="display text-lg">And checked, not assumed</h2>
+            <p className="mt-2 text-[color:var(--color-ink-soft)]">
+              Requiring a citation proves a citation exists — not that the cited article actually
+              says what the summary claims. So a second model, from a different provider than the
+              one that wrote the summary, re-reads each point against only its cited sources and
+              judges whether it is supported. On the most recent sample: 59 of 62 points fully
+              supported, 3 partially (the gist right, a detail overreaching), none unsupported.
+              That judge is itself tested against claims whose correct verdict is known in advance,
+              because a grader that approves everything would produce a flawless and worthless score.
+            </p>
+          </section>
+
+          <section>
             <h2 className="display text-lg">Disagreement is shown, not averaged</h2>
             <p className="mt-2 text-[color:var(--color-ink-soft)]">
               When outlets report materially different facts — a different number, a different
@@ -46,6 +59,17 @@ export default function AboutPage() {
               labelled by hand and both decision thresholds swept against them. Precision is
               weighted above recall on purpose: wrongly merging two stories is a visible editorial
               error, while missing a merge only costs a duplicate card.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="display text-lg">What Wire stores, and what it does not</h2>
+            <p className="mt-2 text-[color:var(--color-ink-soft)]">
+              A feed being public is not permission to republish what is in it. Wire keeps
+              headlines, a short opening excerpt and metadata — enough to group coverage and write
+              a summary — and never republishes an outlet&apos;s article text. Every story sends
+              readers back to the original. Sources that ask automated clients to stay away are
+              left alone, even where that costs us a signal.
             </p>
           </section>
 

@@ -216,7 +216,12 @@ export async function summarizePending(limit = 12): Promise<SummarizeResult> {
         prompt: buildPrompt(sources),
         schema: SUMMARY_SCHEMA,
         schemaName: "story_summary",
-        maxTokens: 2000,
+        // A well-sourced story returns a contribution note per source on top
+        // of the bullets and any disagreements. At 2000 the response could be
+        // cut off mid-object, and strict schema validation then rejects the
+        // whole thing with a 400 that reads like a prompt problem rather than
+        // a length one. Observed on an 8-source story.
+        maxTokens: 3500,
       });
 
       await persistSummary(story.id, res.data, sources);

@@ -12,7 +12,13 @@ import { summarizePending } from "./summarize";
  * timeout, and one slow source cannot stall ingestion.
  */
 
-const TICK_BUDGET_MS = Number(process.env.TICK_BUDGET_MS ?? 55_000);
+/**
+ * Below the platform's function ceiling (60s on Vercel), with room to write
+ * the run record and return a response. A tick that is killed mid-flight
+ * leaves pipeline_runs without a finished_at, which makes /status look
+ * stalled when ingestion is actually fine.
+ */
+const TICK_BUDGET_MS = Number(process.env.TICK_BUDGET_MS ?? 45_000);
 
 export interface TickResult {
   ok: boolean;

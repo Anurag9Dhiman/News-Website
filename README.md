@@ -35,7 +35,7 @@ dropped before render. Where outlets report conflicting facts, the story is
 marked contested and each position is shown beside the outlet that holds it,
 rather than averaged into a single confident sentence.
 
-**Measures itself.** On the latest full run: 454 articles from 29 sources
+**Measures itself, including its own summaries.** On the latest full run: 454 articles from 29 sources
 collapsed into 415 stories, 26 of them multi-source, largest cluster 8
 independent outlets on one event. Every rendered summary bullet (32/32)
 carried at least one resolvable source. See [Measured quality](#measured-quality).
@@ -125,6 +125,12 @@ Full table in [`src/lib/llm/index.ts`](src/lib/llm/index.ts).
 **Thresholds belong to the embedder.** The cosine scale of a hashed lexical
 vector and a trained model are different quantities, so a single global constant
 silently mis-clusters whenever the embedder changes.
+
+**Licensing posture: a public feed is not a republication licence.** Wire stores headlines, a
+short opening excerpt and metadata — enough to cluster and summarize — and never republishes an
+outlet's article text. Every claim links out. Summaries carry machine-readable AI disclosure
+(IPTC `digitalsourcetype`, the vocabulary C2PA uses) plus `isBasedOn` provenance to every source,
+so the disclosure required from August 2026 is data rather than only a visible label.
 
 **Sources are disabled with reasons, not deleted.** Reddit returns 403 to
 non-browser clients; reading it would mean spoofing a browser to defeat

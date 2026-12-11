@@ -5,25 +5,21 @@ export const dynamic = "force-dynamic";
 
 const BOT = /bot|crawler|spider|crawling|headless|lighthouse|pingdom|curl|wget|python-requests|facebookexternalhit|slackbot|bingpreview/i;
 
-const ALLOWED = new Set(["pageview", "story_open", "source_click", "dwell", "scroll", "filter", "search", "share"]);
+const ALLOWED = new Set([
+  "pageview", "story_open", "source_click", "dwell", "scroll",
+  "filter", "search", "share", "web_vital",
+]);
 
-/** Rough in-memory rate limit per visitor. Analytics is a write endpoint open
- *  to the internet; it should be cheap to ignore abuse, not expensive. */
-const seen = new Map<string, { n: number; windowStart: number }>();
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 120;
-
-function rateLimited(key: string): boolean {
-  const now = Date.now();
-  const entry = seen.get(key);
-  if (!entry || now - entry.windowStart > WINDOW_MS) {
-    seen.set(key, { n: 1, windowStart: now });
-    if (seen.size > 5000) seen.clear();
-    return false;
-  }
-  entry.n++;
-  return entry.n > MAX_PER_WINDOW;
-}
+/**
+ * Rate limiting happens inside the insert itself.
+ *
+ * The previous version kept counters in a module-level Map. On a serverless
+ * platform every instance has its own memory, so a caller spread across N
+ * instances got N times the quota, and a cold start reset it entirely — the
+ * limiter mostly measured luck. Doing it as a conditional insert costs no
+ * extra round trip and is actually enforced.
+ */
+const MAX_EVENTS_PER_MINUTE = Number(process.env.COLLECT_RATE_LIMIT ?? 120);
 
 const device = (w: number) => (w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop");
 
@@ -40,7 +36,6 @@ export async function POST(req: NextRequest) {
 
   const visitorId = String(body.visitorId ?? "anon").slice(0, 64);
   const sessionId = String(body.sessionId ?? "anon").slice(0, 64);
-  if (rateLimited(visitorId)) return NextResponse.json({ ok: true, dropped: true });
 
   const ua = req.headers.get("user-agent") ?? "";
   const isBot = BOT.test(ua) || !ua;
@@ -56,16 +51,22 @@ export async function POST(req: NextRequest) {
     referrer = r ? new URL(r).hostname : null;
   } catch { referrer = null; }
 
-  await sql`
+  const inserted = await sql<{ id: string }[]>`
     insert into events (visitor_id, session_id, name, path, story_id, target, value, referrer, device, country, is_bot)
-    values (${visitorId}, ${sessionId}, ${name},
-            ${String(body.path ?? "/").slice(0, 300)}, ${storyId},
-            ${body.target ? String(body.target).slice(0, 200) : null},
-            ${value}, ${referrer},
-            ${device(Number(body.screenW ?? 1280))},
-            ${req.headers.get("x-vercel-ip-country") ?? null},
-            ${isBot})
+    select ${visitorId}, ${sessionId}, ${name},
+           ${String(body.path ?? "/").slice(0, 300)}, ${storyId},
+           ${body.target ? String(body.target).slice(0, 200) : null},
+           ${value}, ${referrer},
+           ${device(Number(body.screenW ?? 1280))},
+           ${req.headers.get("x-vercel-ip-country") ?? null},
+           ${isBot}
+     where (select count(*) from events
+             where visitor_id = ${visitorId} and ts > now() - interval '1 minute')
+           < ${MAX_EVENTS_PER_MINUTE}
+    returning id
   `;
+
+  if (!inserted.length) return NextResponse.json({ ok: true, dropped: true });
 
   // Engagement feeds back into ranking, so the front page reflects what
   // readers actually open rather than only what arrived most recently.

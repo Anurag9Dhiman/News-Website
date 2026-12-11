@@ -12,7 +12,9 @@
     "pipeline:cluster": "tsx scripts/run-cluster.mts",
     "eval:clustering": "tsx scripts/eval-clustering.mts",
     "probe:feeds": "tsx scripts/probe-feeds.mts",
-    "embed:backfill": "tsx scripts/backfill-embeddings.mts"
+    "embed:backfill": "tsx scripts/backfill-embeddings.mts",
+    "eval:groundedness": "tsx scripts/eval-groundedness.mts",
+    "eval:judge": "tsx scripts/eval-judge-calibration.mts"
   },
   "dependencies": {
     "fast-xml-parser": "^5.12.1",

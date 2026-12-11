@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Analytics from "@/components/Analytics";
+import WebVitals from "@/components/WebVitals";
 import { ENABLED_SOURCE_COUNT } from "@/lib/sources";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </footer>
         <Analytics />
+        <WebVitals />
       </body>
     </html>
   );
