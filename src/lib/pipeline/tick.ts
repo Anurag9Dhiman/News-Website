@@ -1,0 +1,109 @@
+import { sql } from "@/lib/db";
+import { collect } from "./collect";
+import { clusterPending, embedPending } from "./cluster";
+import { summarizePending } from "./summarize";
+
+/**
+ * One pipeline tick: collect → embed → cluster → summarize.
+ *
+ * Every stage is bounded and resumable. Serverless functions have a hard
+ * duration cap, so a tick does as much as it can inside its budget and
+ * leaves the rest in a queue the next tick picks up. Nothing is lost on
+ * timeout, and one slow source cannot stall ingestion.
+ */
+
+const TICK_BUDGET_MS = Number(process.env.TICK_BUDGET_MS ?? 55_000);
+
+export interface TickResult {
+  ok: boolean;
+  trigger: string;
+  durationMs: number;
+  stages: Record<string, unknown>;
+  budgetExhausted: boolean;
+}
+
+export async function runTick(trigger: string): Promise<TickResult> {
+  const started = Date.now();
+  const left = () => TICK_BUDGET_MS - (Date.now() - started);
+  const stages: Record<string, unknown> = {};
+  let budgetExhausted = false;
+
+  const [run] = await sql<{ id: number }[]>`
+    insert into pipeline_runs (stage, trigger) values ('tick', ${trigger}) returning id
+  `;
+
+  try {
+    stages.collect = await collect(trigger);
+
+    if (left() > 8_000) stages.embed = await embedPending(400);
+    else budgetExhausted = true;
+
+    if (left() > 6_000) stages.cluster = await clusterPending(400);
+    else budgetExhausted = true;
+
+    // Summarization is the only stage that costs money, so it goes last and
+    // takes whatever budget is left rather than competing for it.
+    if (left() > 10_000) {
+      const perStory = 2_500;
+      stages.summarize = await summarizePending(Math.max(1, Math.min(14, Math.floor(left() / perStory))));
+    } else {
+      budgetExhausted = true;
+    }
+
+    const durationMs = Date.now() - started;
+    await sql`
+      update pipeline_runs
+         set finished_at = now(), ok = true,
+             counts = ${sql.json({ ...stages, durationMs, budgetExhausted })}
+       where id = ${run.id}
+    `;
+    return { ok: true, trigger, durationMs, stages, budgetExhausted };
+  } catch (err) {
+    const durationMs = Date.now() - started;
+    await sql`
+      update pipeline_runs
+         set finished_at = now(), ok = false, error = ${(err as Error).message},
+             counts = ${sql.json({ ...stages, durationMs })}
+       where id = ${run.id}
+    `;
+    throw err;
+  }
+}
+
+/** Freshness, per source and overall. Powers /status and the admin panel. */
+export async function pipelineStatus() {
+  const [last] = await sql<{ at: Date | null; ok: boolean | null; counts: unknown; trigger: string | null }[]>`
+    select finished_at as at, ok, counts, trigger
+      from pipeline_runs
+     where stage = 'tick' and finished_at is not null
+     order by finished_at desc limit 1
+  `;
+
+  const sources = await sql<{ source_id: string; name: string; at: Date; ok: boolean; items: number; new_items: number; error: string | null }[]>`
+    select distinct on (h.source_id)
+           h.source_id, s.name, h.ts as at, h.ok, h.items, h.new_items, h.error
+      from source_health h join sources s on s.id = h.source_id
+     order by h.source_id, h.ts desc
+  `;
+
+  const [totals] = await sql<{ articles: string; stories: string; summarized: string; last_article: Date | null }[]>`
+    select (select count(*)::text from articles)                            as articles,
+           (select count(*)::text from stories)                             as stories,
+           (select count(*)::text from stories where status = 'summarized') as summarized,
+           (select max(fetched_at) from articles)                           as last_article
+  `;
+
+  const ageMinutes = last?.at ? (Date.now() - new Date(last.at).getTime()) / 60_000 : null;
+
+  return {
+    lastTickAt: last?.at ?? null,
+    lastTickOk: last?.ok ?? null,
+    lastTickTrigger: last?.trigger ?? null,
+    minutesSinceLastTick: ageMinutes === null ? null : +ageMinutes.toFixed(1),
+    // The requirement is ingestion at least every 15 minutes. Anything past
+    // 20 is a failure we show rather than hide.
+    healthy: ageMinutes !== null && ageMinutes <= 20,
+    totals,
+    sources,
+  };
+}
