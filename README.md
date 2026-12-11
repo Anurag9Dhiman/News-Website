@@ -1,14 +1,27 @@
 # Wire
 
-A technology news site where the unit is the **story**, not the article.
+**A technology news site where the unit is the story, not the article.**
 
 When a dozen outlets cover one event, Wire shows one card — not twelve blue
 links. Overlapping coverage is deduplicated and merged into a single account in
 which every claim is traceable to the outlet that reported it.
 
-- **Live site:** _(set after deploy)_
-- **Admin console:** `/admin`
-- **Public pipeline status:** `/status`
+### → **[wire-3ggq.onrender.com](https://wire-3ggq.onrender.com)**
+
+| | |
+|---|---|
+| **Live site** | https://wire-3ggq.onrender.com |
+| **Pipeline status** (public) | https://wire-3ggq.onrender.com/status — proves the ≤15-min ingestion claim |
+| **Live ingest feed** | https://wire-3ggq.onrender.com/live — raw items as they arrive |
+| **Admin console** | `/admin` — access link and credentials are in the submission note, not this public repo |
+
+Two numbers this project is willing to be held to, both reproducible from this
+repository:
+
+| what | measured | how |
+|---|---|---|
+| **Clustering** — is this the same story? | precision **1.000**, recall **0.775**, F1 **0.873** | `npm run eval:clustering` against 74 hand-labelled pairs |
+| **Groundedness** — does the cited source actually say this? | **59/62** claims fully supported, **0 unsupported** | `npm run eval:groundedness`, judged by a different provider than wrote it |
 
 ---
 
