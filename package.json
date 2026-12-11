@@ -11,7 +11,9 @@
     "pipeline:collect": "tsx scripts/run-collect.mts",
     "pipeline:cluster": "tsx scripts/run-cluster.mts",
     "eval:clustering": "tsx scripts/eval-clustering.mts",
-    "probe:feeds": "tsx scripts/probe-feeds.mts"
+    "probe:feeds": "tsx scripts/probe-feeds.mts",
+    "eval:embedders": "tsx scripts/eval-embedders.mts",
+    "embed:backfill": "tsx scripts/backfill-embeddings.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
