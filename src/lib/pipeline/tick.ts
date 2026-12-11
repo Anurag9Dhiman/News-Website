@@ -79,10 +79,16 @@ export async function pipelineStatus() {
      order by finished_at desc limit 1
   `;
 
+  // Only sources we actually run. A source that is disabled on purpose, or
+  // that has been removed from the config and left a stale health row behind,
+  // is not "degraded" — showing it red makes the page cry wolf and trains
+  // the reader to ignore a real outage.
   const sources = await sql<{ source_id: string; name: string; at: Date; ok: boolean; items: number; new_items: number; error: string | null }[]>`
     select distinct on (h.source_id)
            h.source_id, s.name, h.ts as at, h.ok, h.items, h.new_items, h.error
-      from source_health h join sources s on s.id = h.source_id
+      from source_health h
+      join sources s on s.id = h.source_id
+     where s.enabled = true
      order by h.source_id, h.ts desc
   `;
 

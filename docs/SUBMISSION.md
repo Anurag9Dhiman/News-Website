@@ -4,7 +4,7 @@
 
 ## What I built
 
-A technology news site where the unit is the **story, not the article**. 28 sources are polled
+A technology news site where the unit is the **story, not the article**. 29 sources are polled
 every 5 minutes; overlapping coverage is merged into one card per event, summarized across
 sources, and every claim links back to the outlet that reported it.
 

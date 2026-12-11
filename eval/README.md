@@ -1,7 +1,7 @@
 # Clustering eval
 
 `pairs.labelled.json` — 74 candidate article pairs drawn from one real
-ingestion run (2026-12-11, 454 articles from 28 live sources), each labelled
+ingestion run (2026-12-11, 454 articles from 29 live sources), each labelled
 by hand as same-story or different-story.
 
 **How the pairs were chosen.** Every pair above cosine 0.18 from the live

@@ -14,7 +14,7 @@ which every claim is traceable to the outlet that reported it.
 
 ## What it does
 
-**Ingests continuously from 28 live sources** — wire desks, trade press,
+**Ingests continuously from 29 live sources** — wire desks, trade press,
 company newsrooms and X — on a 5-minute cycle.
 
 **Deduplicates in three layers**, cheapest first:
@@ -35,7 +35,7 @@ dropped before render. Where outlets report conflicting facts, the story is
 marked contested and each position is shown beside the outlet that holds it,
 rather than averaged into a single confident sentence.
 
-**Measures itself.** On the latest full run: 454 articles from 28 sources
+**Measures itself.** On the latest full run: 454 articles from 29 sources
 collapsed into 415 stories, 26 of them multi-source, largest cluster 8
 independent outlets on one event. Every rendered summary bullet (32/32)
 carried at least one resolvable source. See [Measured quality](#measured-quality).

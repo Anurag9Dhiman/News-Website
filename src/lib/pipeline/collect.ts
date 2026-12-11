@@ -19,8 +19,15 @@ export interface CollectResult {
   sources: { id: string; ok: boolean; items: number; newItems: number; ms: number; error?: string }[];
 }
 
-/** Keep the source registry in the DB in step with the config file. */
+/**
+ * Keep the source registry in the DB in step with the config file, in both
+ * directions: a source deleted from config is deleted here too, otherwise it
+ * lingers as a stale health row and shows up as a phantom outage.
+ */
 export async function syncSources(): Promise<void> {
+  const ids = SOURCES.map((s) => s.id);
+  await sql`delete from sources where id <> all(${ids})`;
+
   for (const s of SOURCES) {
     await sql`
       insert into sources (id, kind, name, url, weight, enabled, config)
@@ -154,33 +161,39 @@ export async function collect(trigger = "manual"): Promise<CollectResult> {
 
   // ── X chain ────────────────────────────────────────────────────────────
   const xItems: RawItem[] = [];
-  const xHealth: { tier: string; ok: boolean; n: number; ms: number; error?: string }[] = [];
+  const xHealth: { tier: string; ok: boolean; skipped?: boolean; n: number; ms: number; error?: string }[] = [];
 
   const paid = await fetchViaTwitterApiIo();
-  xHealth.push({ tier: paid.tier, ok: paid.ok, n: paid.items.length, ms: paid.latencyMs, error: paid.error });
+  xHealth.push({ tier: paid.tier, ok: paid.ok, skipped: paid.skipped, n: paid.items.length, ms: paid.latencyMs, error: paid.error });
   xItems.push(...paid.items);
 
   const unseen = await filterUnseenPosts(xRefs);
   const embedded = await fetchEmbeddedPosts(unseen);
   xHealth.push({ tier: embedded.tier, ok: embedded.ok, n: embedded.items.length, ms: embedded.latencyMs, error: embedded.error });
+
+  // The chain is healthy when a tier ran without erroring. Finding no *new*
+  // posts is the normal steady state once dedup is doing its job, and
+  // reporting that as a failure makes the status page cry wolf.
+  const xOk = xHealth.some((h) => h.ok && !h.skipped);
+  const xErrors = xHealth.filter((h) => !h.ok).map((h) => `${h.tier}: ${h.error ?? "no items"}`);
   xItems.push(...embedded.items);
 
   const xRes = await insertItems(xItems);
   inserted += xRes.inserted;
 
+  const xMs = xHealth.reduce((a, h) => a + h.ms, 0);
   await sql`
     insert into source_health (source_id, ok, items, new_items, latency_ms, error)
-    values ('x:chain', ${xItems.length > 0}, ${xItems.length}, ${xRes.inserted}, 
-            ${xHealth.reduce((a, h) => a + h.ms, 0)},
-            ${xHealth.filter((h) => !h.ok).map((h) => `${h.tier}: ${h.error ?? "no items"}`).join("; ") || null})
+    values ('x:chain', ${xOk}, ${xItems.length}, ${xRes.inserted}, ${xMs},
+            ${xErrors.join("; ") || null})
   `;
   report.push({
     id: "x:chain",
-    ok: xItems.length > 0,
+    ok: xOk,
     items: xItems.length,
     newItems: xRes.inserted,
-    ms: xHealth.reduce((a, h) => a + h.ms, 0),
-    error: xHealth.filter((h) => !h.ok).map((h) => `${h.tier}: ${h.error ?? "none"}`).join("; ") || undefined,
+    ms: xMs,
+    error: xErrors.join("; ") || undefined,
   });
 
   await sql`

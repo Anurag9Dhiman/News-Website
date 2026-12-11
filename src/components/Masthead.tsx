@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTopics } from "@/lib/queries";
+import { ENABLED_SOURCE_COUNT } from "@/lib/sources";
 import { topicSlug } from "@/lib/format";
 
 export default async function Masthead({ activeTopic }: { activeTopic?: string }) {
@@ -20,7 +21,7 @@ export default async function Masthead({ activeTopic }: { activeTopic?: string }
         </div>
         <p className="mono mt-1 text-[color:var(--color-ink-faint)]">
           Technology · AI · Chips — coverage merged across {" "}
-          <span className="text-[color:var(--color-ink-soft)]">28 sources</span>
+          <span className="text-[color:var(--color-ink-soft)]">{ENABLED_SOURCE_COUNT} sources</span>
         </p>
 
         {topics.length > 0 && (

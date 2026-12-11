@@ -22,10 +22,19 @@ export interface Overview {
   botShare: number;
 }
 
+/** Raw aggregate rows: Postgres returns numerics as strings over the wire. */
+type Num = string | number;
+interface OverviewRow {
+  visitors: Num; sessions: Num; pageviews: Num; story_opens: Num; source_clicks: Num;
+  avg_session_sec: Num; median_dwell_ms: Num; session_total: Num;
+  single_view_sessions: Num; active_now: Num; all_events: Num; bot_events: Num;
+}
+interface ReturningRow { total: Num; returning: Num }
+
 export async function getOverview(hours = 24): Promise<Overview> {
   const since = sql`now() - ${`${hours} hours`}::interval`;
 
-  const [row] = await sql<any[]>`
+  const [row] = await sql<OverviewRow[]>`
     with live as (
       select * from events where ts > ${since} and is_bot = false
     ),
@@ -54,7 +63,7 @@ export async function getOverview(hours = 24): Promise<Overview> {
   `;
 
   // Returning = a visitor seen before this window as well.
-  const [ret] = await sql<any[]>`
+  const [ret] = await sql<ReturningRow[]>`
     with current_visitors as (
       select distinct visitor_id from events where ts > ${since} and is_bot = false
     )
@@ -150,8 +159,14 @@ export async function getDeadStories(limit = 8) {
 
 // ── operator panel ────────────────────────────────────────────────────────
 
-export async function getPipelineMetrics(hours = 24) {
-  const [row] = await sql<any[]>`
+export interface PipelineMetrics {
+  ingested: number; near_dupes: number; stories: number; multi_source: number;
+  avg_cluster: string | null; max_cluster: number | null;
+  summarized: number; pending: number; failed: number;
+}
+
+export async function getPipelineMetrics(hours = 24): Promise<PipelineMetrics> {
+  const [row] = await sql<PipelineMetrics[]>`
     select
       (select count(*) from articles where fetched_at > now() - ${`${hours} hours`}::interval)::int as ingested,
       (select count(*) from articles where dup_of is not null)::int                                 as near_dupes,
@@ -166,11 +181,7 @@ export async function getPipelineMetrics(hours = 24) {
       (select count(*) from stories where status = 'pending')::int                                  as pending,
       (select count(*) from stories where status = 'failed')::int                                   as failed
   `;
-  return row as {
-    ingested: number; near_dupes: number; stories: number; multi_source: number;
-    avg_cluster: string | null; max_cluster: number | null;
-    summarized: number; pending: number; failed: number;
-  };
+  return row;
 }
 
 export async function getLlmUsage(hours = 24) {

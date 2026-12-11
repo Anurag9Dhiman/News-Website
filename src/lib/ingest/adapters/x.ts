@@ -21,7 +21,10 @@ export interface XPostRef {
 
 export interface XTierResult {
   tier: string;
+  /** The tier ran and did not error. Finding nothing new is not a failure. */
   ok: boolean;
+  /** The tier is not configured, so it was never attempted. Not a failure either. */
+  skipped?: boolean;
   items: RawItem[];
   latencyMs: number;
   error?: string;
@@ -92,7 +95,8 @@ export async function fetchEmbeddedPosts(refs: XPostRef[], limit = 40): Promise<
 
   return {
     tier: "embedded-oembed",
-    ok: items.length > 0 || slice.length === 0,
+    // Hydrating zero posts because there were none to hydrate is success.
+    ok: slice.length === 0 || items.length > 0,
     items,
     latencyMs: Date.now() - t0,
     error: failures ? `${failures}/${slice.length} posts failed to hydrate` : undefined,
@@ -108,11 +112,18 @@ const WATCHED_HANDLES = [
   "emilychangtv", "reckless", "steph_palazzolo", "amir", "kateclarktweets",
 ];
 
+interface ApiTweet {
+  id?: string | number; text?: string; full_text?: string; url?: string;
+  createdAt?: string; author?: { name?: string };
+  likeCount?: number; retweetCount?: number; replyCount?: number;
+}
+
 export async function fetchViaTwitterApiIo(): Promise<XTierResult> {
   const t0 = Date.now();
   const key = process.env.TWITTERAPI_IO_KEY;
   if (!key) {
-    return { tier: "twitterapi.io", ok: false, items: [], latencyMs: 0, error: "no api key configured" };
+    // Unconfigured, not broken: this tier is optional by design.
+    return { tier: "twitterapi.io", ok: true, skipped: true, items: [], latencyMs: 0 };
   }
 
   const items: RawItem[] = [];
@@ -123,7 +134,7 @@ export async function fetchViaTwitterApiIo(): Promise<XTierResult> {
         { headers: { "x-api-key": key, accept: "application/json" }, retries: 1 },
       );
       if (!res.ok) continue;
-      const j = (await res.json()) as { data?: { tweets?: any[] } ; tweets?: any[] };
+      const j = (await res.json()) as { data?: { tweets?: ApiTweet[] }; tweets?: ApiTweet[] };
       const tweets = j.data?.tweets ?? j.tweets ?? [];
       for (const t of tweets) {
         const text: string = t.text ?? t.full_text ?? "";
@@ -142,13 +153,21 @@ export async function fetchViaTwitterApiIo(): Promise<XTierResult> {
         });
       }
     }
-    return { tier: "twitterapi.io", ok: items.length > 0, items, latencyMs: Date.now() - t0 };
+    return { tier: "twitterapi.io", ok: true, items, latencyMs: Date.now() - t0 };
   } catch (e) {
     return { tier: "twitterapi.io", ok: false, items, latencyMs: Date.now() - t0, error: (e as Error).message };
   }
 }
 
 // ── Tier 3 (opportunistic): syndication timeline ──────────────────────────
+
+interface SyndicationTweet {
+  id_str?: string; full_text?: string; text?: string;
+  created_at?: string; user?: { name?: string };
+}
+interface SyndicationPayload {
+  props?: { pageProps?: { timeline?: { entries?: { content?: { tweet?: SyndicationTweet } }[] } } };
+}
 
 export async function fetchViaSyndication(handle: string): Promise<XTierResult> {
   const t0 = Date.now();
@@ -165,12 +184,12 @@ export async function fetchViaSyndication(handle: string): Promise<XTierResult> 
     if (!payload) {
       return { tier: "syndication", ok: false, items: [], latencyMs: Date.now() - t0, error: "no embedded payload" };
     }
-    const data = JSON.parse(payload);
-    const entries: any[] = data?.props?.pageProps?.timeline?.entries ?? [];
+    const data = JSON.parse(payload) as SyndicationPayload;
+    const entries = data?.props?.pageProps?.timeline?.entries ?? [];
     const items: RawItem[] = entries
       .map((e) => e?.content?.tweet)
-      .filter(Boolean)
-      .map((t: any) => ({
+      .filter((t): t is SyndicationTweet => !!t)
+      .map((t) => ({
         sourceId: "x:chain",
         kind: "post" as const,
         url: `https://x.com/${handle}/status/${t.id_str}`,

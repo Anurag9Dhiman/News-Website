@@ -91,3 +91,8 @@ export const SOURCES: SourceConfig[] = [
 ];
 
 export const sourceById = new Map(SOURCES.map((s) => [s.id, s]));
+
+export const ENABLED_SOURCES = SOURCES.filter((s) => s.enabled !== false);
+
+/** Derived, never hand-written: a hardcoded count silently goes stale. */
+export const ENABLED_SOURCE_COUNT = ENABLED_SOURCES.length;

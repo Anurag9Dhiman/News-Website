@@ -39,6 +39,16 @@ export interface GenerateResult<T> {
   latencyMs: number;
 }
 
+interface GeminiResponse {
+  candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+}
+
+interface GroqResponse {
+  choices?: { message?: { content?: string } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+}
+
 export interface LlmProvider {
   id: string;
   model: string;
@@ -104,7 +114,7 @@ export const geminiProvider: LlmProvider = {
     );
 
     if (!res.ok) throw new Error(`gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    const json = (await res.json()) as any;
+    const json = (await res.json()) as GeminiResponse;
 
     const finish = json.candidates?.[0]?.finishReason;
     if (finish && finish !== "STOP") throw new Error(`gemini finishReason=${finish}`);
@@ -171,7 +181,7 @@ export const groqProvider: LlmProvider = {
     });
 
     if (!res.ok) throw new Error(`groq HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    const json = (await res.json()) as any;
+    const json = (await res.json()) as GroqResponse;
 
     const text = json.choices?.[0]?.message?.content;
     if (!text) throw new Error("groq returned no content");

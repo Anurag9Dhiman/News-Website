@@ -89,9 +89,11 @@ function send(payload: EventPayload, opts: { flush?: boolean } = {}) {
 
 export default function Analytics() {
   const pathname = usePathname();
-  const enteredAt = useRef(Date.now());
+  // Initialised to 0, not Date.now(): calling an impure function in useRef
+  // runs it on every render and is non-deterministic under concurrent
+  // rendering. The real value is set when the effect runs.
   const visibleMs = useRef(0);
-  const lastResume = useRef(Date.now());
+  const lastResume = useRef(0);
   const maxScroll = useRef(0);
   const flushed = useRef(false);
 
@@ -99,7 +101,6 @@ export default function Analytics() {
     const storyId =
       document.querySelector<HTMLElement>("[data-page-story-id]")?.dataset.pageStoryId ?? null;
 
-    enteredAt.current = Date.now();
     visibleMs.current = 0;
     lastResume.current = Date.now();
     maxScroll.current = 0;

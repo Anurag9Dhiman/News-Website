@@ -1,8 +1,6 @@
 [
  {
   "pairId": "d4d30c9de6e8",
-  "sim": 0.5162,
-  "entityOverlap": 1,
   "a": {
    "publisher": "Financial Times Technology",
    "title": "Nscale board considers selling off flagship West Virginia site"
@@ -15,8 +13,6 @@
  },
  {
   "pairId": "c5bb42cccabd",
-  "sim": 0.4785,
-  "entityOverlap": 1,
   "a": {
    "publisher": "Google DeepMind",
    "title": "Accurate, robust transcription for real-world audio"
@@ -29,8 +25,6 @@
  },
  {
   "pairId": "b813eb198a9c",
-  "sim": 0.4602,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "CNBC Technology",
    "title": "Nvidia’s Jensen Huang forfeited up to $189 million when he resigned, will take $1 salary"
@@ -43,8 +37,6 @@
  },
  {
   "pairId": "9c8e7dc69f02",
-  "sim": 0.4541,
-  "entityOverlap": 1,
   "a": {
    "publisher": "MIT Technology Review",
    "title": "The Download: An AI doomsday forecast and the end of gas stations"
@@ -57,8 +49,6 @@
  },
  {
   "pairId": "e1ce8e86d466",
-  "sim": 0.4491,
-  "entityOverlap": 0.571,
   "a": {
    "publisher": "Techmeme",
    "title": "Rogo, which makes AI tools for investment banks, raised a $400M Series E at a $3.75B valuation, says annual recurring revenue grew ~6x since January to $100M+ (Julie Bort/TechCrunch)"
@@ -71,8 +61,6 @@
  },
  {
   "pairId": "dc09389dd639",
-  "sim": 0.4296,
-  "entityOverlap": 0.455,
   "a": {
    "publisher": "404 Media",
    "title": "Data Center Country"
@@ -85,8 +73,6 @@
  },
  {
   "pairId": "f2d3b5ea08a6",
-  "sim": 0.3767,
-  "entityOverlap": 0.556,
   "a": {
    "publisher": "The Guardian Technology",
    "title": "Your personal information has been stolen in a cyber-attack. Can you sue?"
@@ -99,8 +85,6 @@
  },
  {
   "pairId": "aaf4da32bdfa",
-  "sim": 0.3753,
-  "entityOverlap": 1,
   "a": {
    "publisher": "Financial Times Technology",
    "title": "Nvidia proposes renting its chips to foreign customers to limit smuggling"
@@ -113,8 +97,6 @@
  },
  {
   "pairId": "4239ce999ac6",
-  "sim": 0.3333,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "Financial Times Technology",
    "title": "Nvidia proposes renting its chips to foreign customers to limit smuggling"
@@ -127,8 +109,6 @@
  },
  {
   "pairId": "1308c931b978",
-  "sim": 0.3312,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "CNBC Technology",
    "title": "Nvidia’s Jensen Huang forfeited up to $189 million when he resigned, will take $1 salary"
@@ -141,8 +121,6 @@
  },
  {
   "pairId": "b48feebe2098",
-  "sim": 0.3135,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "CNBC Technology",
    "title": "Trump cyber director nominee Kirsten Davies says threat level greatest in 'history'"
@@ -155,8 +133,6 @@
  },
  {
   "pairId": "4b358b6f7449",
-  "sim": 0.2995,
-  "entityOverlap": 0,
   "a": {
    "publisher": "MIT Technology Review",
    "title": "The Download: An AI doomsday forecast and the end of gas stations"
@@ -169,8 +145,6 @@
  },
  {
   "pairId": "f1e1a304d60f",
-  "sim": 0.2935,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "Bloomberg Technology",
    "title": "OpenAI Hires Uber’s Georgie Jeffreys as Its Marketing Chief"
@@ -183,8 +157,6 @@
  },
  {
   "pairId": "a726682e8311",
-  "sim": 0.2902,
-  "entityOverlap": 0.667,
   "a": {
    "publisher": "TechCrunch",
    "title": "Gemini in Chrome can now automatically apply saved AI skills"
@@ -197,8 +169,6 @@
  },
  {
   "pairId": "4373a2e4c810",
-  "sim": 0.2842,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "The Verge",
    "title": "The next BioShock is a new shooter called Memento Mori"
@@ -211,8 +181,6 @@
  },
  {
   "pairId": "441cde9d9c51",
-  "sim": 0.2821,
-  "entityOverlap": 0.667,
   "a": {
    "publisher": "Engadget",
    "title": "Jensen Huang tells lawmakers what NVIDIA plans to do about chips being diverted to China"
@@ -225,8 +193,6 @@
  },
  {
   "pairId": "d4bf1220f523",
-  "sim": 0.2796,
-  "entityOverlap": 0,
   "a": {
    "publisher": "grafana",
    "title": "Grafana introduces open-weight models for Observability"
@@ -239,8 +205,6 @@
  },
  {
   "pairId": "e6e421541872",
-  "sim": 0.2772,
-  "entityOverlap": 0.571,
   "a": {
    "publisher": "WIRED",
    "title": "Warby Parker and Gentle Monster Intelligent Eyewear Review: Google Lens on Your Face"
@@ -253,8 +217,6 @@
  },
  {
   "pairId": "c9f9ea28d513",
-  "sim": 0.268,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "TechCrunch",
    "title": "Nscale’s Anthropic data center on hold as Nvidia’s austerity bites"
@@ -267,8 +229,6 @@
  },
  {
   "pairId": "2f1966166377",
-  "sim": 0.261,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "The Verge",
    "title": "Google’s new Gemini transcription models are built right into the app"
@@ -281,8 +241,6 @@
  },
  {
   "pairId": "9e65bbf303dc",
-  "sim": 0.2571,
-  "entityOverlap": 0.75,
   "a": {
    "publisher": "CNBC Technology",
    "title": "Nasdaq, Cboe accelerate Wall Street’s push into tokenized securities"
@@ -295,8 +253,6 @@
  },
  {
   "pairId": "672588e5ac9d",
-  "sim": 0.2564,
-  "entityOverlap": 0.833,
   "a": {
    "publisher": "The Verge",
    "title": "The HomeView&#8217;s first big update lets you chat with AI assistants like ChatGPT and Claude"
@@ -309,8 +265,6 @@
  },
  {
   "pairId": "de8b04424885",
-  "sim": 0.2531,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "BBC Technology",
    "title": "NI numbers and account information stolen in Hargreaves Lansdown cyber-attack"
@@ -323,8 +277,6 @@
  },
  {
   "pairId": "324e344d38cd",
-  "sim": 0.2509,
-  "entityOverlap": 0,
   "a": {
    "publisher": "steelmanlabs",
    "title": "Dexter-1-0.8B – fastest open source computer use VLA"
@@ -337,8 +289,6 @@
  },
  {
   "pairId": "ef5717bb651a",
-  "sim": 0.2504,
-  "entityOverlap": 0.4,
   "a": {
    "publisher": "The Register",
    "title": "Acorn Computers co-founder Chris Curry ushered in the Arm processor"
@@ -351,8 +301,6 @@
  },
  {
   "pairId": "be8589effed2",
-  "sim": 0.2449,
-  "entityOverlap": 0.167,
   "a": {
    "publisher": "WIRED",
    "title": "Visible Promo Codes and Coupons for December 2026"
@@ -365,8 +313,6 @@
  },
  {
   "pairId": "f6e21ec624b9",
-  "sim": 0.2316,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "Techmeme",
    "title": "OpenAI hires longtime Uber marketing exec Georgie Jeffreys as CMO, reporting to corporate affairs chief Jill Hazelbaker, who joined from Uber in early December (Mark Stenberg/Adweek)"
@@ -379,8 +325,6 @@
  },
  {
   "pairId": "9ff7738bec21",
-  "sim": 0.23,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "New York Times Technology",
    "title": "Jensen Huang Pledges to Remake Nvidia’s Chip Business to Prevent Smuggling"
@@ -393,8 +337,6 @@
  },
  {
   "pairId": "86b223ba0dd7",
-  "sim": 0.2288,
-  "entityOverlap": 0.167,
   "a": {
    "publisher": "WIRED",
    "title": "Visible Promo Codes and Coupons for December 2026"
@@ -407,8 +349,6 @@
  },
  {
   "pairId": "a156c1f62dcb",
-  "sim": 0.2278,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "WIRED",
    "title": "Visible Promo Codes and Coupons for December 2026"
@@ -421,8 +361,6 @@
  },
  {
   "pairId": "5d1ff7edf539",
-  "sim": 0.2271,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "The Verge",
    "title": "Jensen Huang says Nvidia will ‘retain ownership’ of AI cloud systems to combat chip smuggling"
@@ -435,8 +373,6 @@
  },
  {
   "pairId": "4495bc1983bc",
-  "sim": 0.227,
-  "entityOverlap": 0.167,
   "a": {
    "publisher": "Ars Technica",
    "title": "Polymarket sues Utah, says gambling ban violates First Amendment speech rights"
@@ -449,8 +385,6 @@
  },
  {
   "pairId": "593e61cfaa72",
-  "sim": 0.2251,
-  "entityOverlap": 0.6,
   "a": {
    "publisher": "The Register",
    "title": "Jensen Huang kissed $189 million goodbye when he quit as CEO, embraced $1 salary to return"
@@ -463,8 +397,6 @@
  },
  {
   "pairId": "98a5ce6b371b",
-  "sim": 0.2225,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "Techmeme",
    "title": "Affirm wins FDIC approval for an industrial bank to take deposits and originate loans, set to open in July 2027; rivals Klarna and Block already have banks (MacKenzie Sigalos/CNBC)"
@@ -477,8 +409,6 @@
  },
  {
   "pairId": "0e3d9a335c30",
-  "sim": 0.2192,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "WIRED",
    "title": "Warby Parker and Gentle Monster Intelligent Eyewear Review: Google Lens on Your Face"
@@ -491,8 +421,6 @@
  },
  {
   "pairId": "30499af26645",
-  "sim": 0.2191,
-  "entityOverlap": 0,
   "a": {
    "publisher": "The Information",
    "title": "GPU Cloud Provider Nscale Pauses Work On Data Center for Anthropic"
@@ -505,8 +433,6 @@
  },
  {
   "pairId": "71d11f910887",
-  "sim": 0.2182,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "WIRED",
    "title": "Vivid Seats Promo Codes and Deals: Get 10% Off"
@@ -519,8 +445,6 @@
  },
  {
   "pairId": "3999757cc325",
-  "sim": 0.2179,
-  "entityOverlap": 0,
   "a": {
    "publisher": "TechCrunch",
    "title": "Nscale’s Anthropic data center on hold as Nvidia’s austerity bites"
@@ -533,8 +457,6 @@
  },
  {
   "pairId": "7499ff474119",
-  "sim": 0.2165,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "WIRED",
    "title": "Visible Promo Codes and Coupons for December 2026"
@@ -547,8 +469,6 @@
  },
  {
   "pairId": "6de0181a5453",
-  "sim": 0.2141,
-  "entityOverlap": 1,
   "a": {
    "publisher": "Financial Times Technology",
    "title": "Hargreaves Lansdown client data obtained in cyber attack"
@@ -561,8 +481,6 @@
  },
  {
   "pairId": "6e553bcfe7fa",
-  "sim": 0.211,
-  "entityOverlap": 0.571,
   "a": {
    "publisher": "The Information",
    "title": "What Nvidia’s Big Shift Means"
@@ -575,8 +493,6 @@
  },
  {
   "pairId": "a52c810697ed",
-  "sim": 0.2094,
-  "entityOverlap": 0,
   "a": {
    "publisher": "grafana",
    "title": "Grafana introduces open-weight models for Observability"
@@ -589,8 +505,6 @@
  },
  {
   "pairId": "9efad62b54a9",
-  "sim": 0.209,
-  "entityOverlap": 0,
   "a": {
    "publisher": "TechCrunch",
    "title": "It shouldn&#8217;t be this easy to launch an online smear campaign"
@@ -603,8 +517,6 @@
  },
  {
   "pairId": "91c4f11bca3c",
-  "sim": 0.2085,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "Ars Technica",
    "title": "Gemini Notebook upgrade promises 93% fewer hallucinations"
@@ -617,8 +529,6 @@
  },
  {
   "pairId": "719efdb24949",
-  "sim": 0.2078,
-  "entityOverlap": 0,
   "a": {
    "publisher": "geekspin",
    "title": "Apple tests locking iPhone apps over missed device payments"
@@ -631,8 +541,6 @@
  },
  {
   "pairId": "4ec05739686c",
-  "sim": 0.2076,
-  "entityOverlap": 0.364,
   "a": {
    "publisher": "404 Media",
    "title": "TIME's Person of the Year Is a Piracy Kingpin"
@@ -645,8 +553,6 @@
  },
  {
   "pairId": "8b7e09b018b2",
-  "sim": 0.2066,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "Techmeme",
    "title": "OpenAI hires longtime Uber marketing exec Georgie Jeffreys as CMO, reporting to corporate affairs chief Jill Hazelbaker, who joined from Uber in early December (Mark Stenberg/Adweek)"
@@ -659,8 +565,6 @@
  },
  {
   "pairId": "b7d7fc1dba9a",
-  "sim": 0.2036,
-  "entityOverlap": 0.25,
   "a": {
    "publisher": "Engadget",
    "title": "NVIDIA has cut Jensen Huang's annual salary to $1 until 2028"
@@ -673,8 +577,6 @@
  },
  {
   "pairId": "7ccc71f49d40",
-  "sim": 0.2035,
-  "entityOverlap": 0.4,
   "a": {
    "publisher": "Techmeme",
    "title": "Jensen Huang tells the Intelligence Committee his affair and device handling \"reflected poor judgment about security\", and admits he held security clearances (CNBC)"
@@ -687,8 +589,6 @@
  },
  {
   "pairId": "14b30d3a2355",
-  "sim": 0.2031,
-  "entityOverlap": 0.25,
   "a": {
    "publisher": "CNBC Technology",
    "title": "Nvidia’s Jensen Huang forfeited up to $189 million when he resigned, will take $1 salary"
@@ -701,8 +601,6 @@
  },
  {
   "pairId": "7156e59b69ad",
-  "sim": 0.2023,
-  "entityOverlap": 0,
   "a": {
    "publisher": "forbes",
    "title": "Foreign Hackers Reportedly Breached U.S. Cyber Command"
@@ -715,8 +613,6 @@
  },
  {
   "pairId": "73aab4beae73",
-  "sim": 0.2003,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "CNBC Technology",
    "title": "Nvidia’s Jensen Huang forfeited up to $189 million when he resigned, will take $1 salary"
@@ -729,8 +625,6 @@
  },
  {
   "pairId": "0fdf8d61d4b9",
-  "sim": 0.2003,
-  "entityOverlap": 0.143,
   "a": {
    "publisher": "404 Media",
    "title": "Data Center Country"
@@ -743,8 +637,6 @@
  },
  {
   "pairId": "612771dfdf0e",
-  "sim": 0.2003,
-  "entityOverlap": 0.4,
   "a": {
    "publisher": "Engadget",
    "title": "Google Intelligent Eyewear review: The best vessel for Gemini yet"
@@ -757,8 +649,6 @@
  },
  {
   "pairId": "26860a830186",
-  "sim": 0.1997,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "WIRED",
    "title": "Visible Promo Codes and Coupons for December 2026"
@@ -771,8 +661,6 @@
  },
  {
   "pairId": "f562adc834f7",
-  "sim": 0.1976,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "Financial Times Technology",
    "title": "When Nvidia sneezes, SoftBank catches a cold"
@@ -785,8 +673,6 @@
  },
  {
   "pairId": "fa0371f27d67",
-  "sim": 0.1966,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "The Guardian Technology",
    "title": "Jensen Huang expresses regret in testimony before House intelligence committee"
@@ -799,8 +685,6 @@
  },
  {
   "pairId": "2e104c318dc0",
-  "sim": 0.1959,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "The Verge",
    "title": "Jensen Huang says Nvidia will ‘retain ownership’ of AI cloud systems to combat chip smuggling"
@@ -813,8 +697,6 @@
  },
  {
   "pairId": "d58aac04a279",
-  "sim": 0.1953,
-  "entityOverlap": 0.3,
   "a": {
    "publisher": "The Guardian Technology",
    "title": "Jensen Huang expresses regret in testimony before House intelligence committee"
@@ -827,8 +709,6 @@
  },
  {
   "pairId": "90c2683c082d",
-  "sim": 0.1927,
-  "entityOverlap": 0.4,
   "a": {
    "publisher": "Ars Technica",
    "title": "Critical Windows vulnerability is under mass exploitation by a hacker free-for-all"
@@ -841,8 +721,6 @@
  },
  {
   "pairId": "7a4fe1319faa",
-  "sim": 0.1921,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "New York Times Technology",
    "title": "Nvidia Cuts Jensen Huang’s Salary to $1 and Flags New Risks in Filings"
@@ -855,8 +733,6 @@
  },
  {
   "pairId": "f4f4414f9345",
-  "sim": 0.192,
-  "entityOverlap": 0,
   "a": {
    "publisher": "404 Media",
    "title": "Data Center Country"
@@ -869,8 +745,6 @@
  },
  {
   "pairId": "827f0f75553d",
-  "sim": 0.1908,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "BBC Technology",
    "title": "Nvidia cuts Jensen Huang's pay to $1 and warns of potential fines after alleged China spy scandal"
@@ -883,8 +757,6 @@
  },
  {
   "pairId": "27d11222dece",
-  "sim": 0.1901,
-  "entityOverlap": 0.455,
   "a": {
    "publisher": "Bloomberg Technology",
    "title": "Sebastian Mallaby on AI Development, Safety Concerns"
@@ -897,8 +769,6 @@
  },
  {
   "pairId": "879def3287a3",
-  "sim": 0.1893,
-  "entityOverlap": 0.4,
   "a": {
    "publisher": "The Guardian Technology",
    "title": "Jensen Huang expresses regret in testimony before House intelligence committee"
@@ -911,8 +781,6 @@
  },
  {
   "pairId": "0013df100671",
-  "sim": 0.1889,
-  "entityOverlap": 0.2,
   "a": {
    "publisher": "WIRED",
    "title": "Naturepedic Promo Codes: Get 20% Off Plus Free Pillows"
@@ -925,8 +793,6 @@
  },
  {
   "pairId": "f60f2ab508e4",
-  "sim": 0.1879,
-  "entityOverlap": 0.154,
   "a": {
    "publisher": "404 Media",
    "title": "PSA: 404 Media Hoodies & DOOM Code Shirts Back in Stock"
@@ -939,8 +805,6 @@
  },
  {
   "pairId": "2f526a4f5c2d",
-  "sim": 0.1878,
-  "entityOverlap": 0.4,
   "a": {
    "publisher": "New York Times Technology",
    "title": "Nvidia Cuts Jensen Huang’s Salary to $1 and Flags New Risks in Filings"
@@ -953,8 +817,6 @@
  },
  {
   "pairId": "7e340bf99f8f",
-  "sim": 0.1877,
-  "entityOverlap": 0.667,
   "a": {
    "publisher": "WIRED",
    "title": "The Real Questions About America’s Chip War With China Are Getting Lost in the Nvidia Spectacle"
@@ -967,8 +829,6 @@
  },
  {
   "pairId": "63e115f0a821",
-  "sim": 0.1871,
-  "entityOverlap": 0,
   "a": {
    "publisher": "Engadget",
    "title": "Unemployment websites in at least 17 states have been hit by major cyberattacks"
@@ -981,8 +841,6 @@
  },
  {
   "pairId": "b552b5daeda1",
-  "sim": 0.186,
-  "entityOverlap": 0.5,
   "a": {
    "publisher": "BBC Technology",
    "title": "Hargreaves Lansdown customers struggle to access checking service after cyber-attack"
@@ -995,8 +853,6 @@
  },
  {
   "pairId": "c29116f6bd86",
-  "sim": 0.1843,
-  "entityOverlap": 0.6,
   "a": {
    "publisher": "TechCrunch",
    "title": "Here is Jensen Huang&#8217;s plan to stop Nvidia chip diversion"
@@ -1009,8 +865,6 @@
  },
  {
   "pairId": "f439ea2765d4",
-  "sim": 0.1835,
-  "entityOverlap": 0.167,
   "a": {
    "publisher": "WIRED",
    "title": "Vivid Seats Promo Codes and Deals: Get 10% Off"
@@ -1023,8 +877,6 @@
  },
  {
   "pairId": "1ff39c46783d",
-  "sim": 0.1825,
-  "entityOverlap": 0.333,
   "a": {
    "publisher": "The Verge",
    "title": "Jensen Huang says Nvidia will ‘retain ownership’ of AI cloud systems to combat chip smuggling"

@@ -3,6 +3,18 @@ import { politeFetch } from "../http";
 import type { RawItem, SourceConfig } from "../types";
 import { extractXPostUrls, publisherFromUrl } from "../url";
 
+/**
+ * Parsed feed nodes are genuinely heterogeneous — RSS, RDF and Atom disagree
+ * on whether a field is text, an attribute or a list, and feeds in the wild
+ * disagree further. One named loose type is more honest than a fake-precise
+ * interface that every real feed violates.
+ */
+type FeedNode = Record<string, unknown>;
+
+/** Reach into a parsed node without pretending to know more than the parser returned. */
+const pick = (node: unknown, key: string): FeedNode | FeedNode[] | undefined =>
+  node && typeof node === "object" ? ((node as FeedNode)[key] as FeedNode | FeedNode[] | undefined) : undefined;
+
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: "@_",
@@ -47,14 +59,12 @@ function parseDate(...candidates: unknown[]): Date | undefined {
   return undefined;
 }
 
-type Loose = Record<string, any>;
-
-function firstImage(entry: Loose, html?: string): string | undefined {
-  const media = (entry["media:content"] ?? entry["media:thumbnail"]) as Loose | Loose[] | undefined;
-  const fromMedia = asArray<Loose>(media)[0]?.["@_url"];
+function firstImage(entry: FeedNode, html?: string): string | undefined {
+  const media = (entry["media:content"] ?? entry["media:thumbnail"]) as FeedNode | FeedNode[] | undefined;
+  const fromMedia = asArray<FeedNode>(media)[0]?.["@_url"];
   if (typeof fromMedia === "string") return fromMedia;
 
-  const enclosure = asArray<Loose>(entry.enclosure)[0];
+  const enclosure = asArray<FeedNode>(entry.enclosure as FeedNode | FeedNode[] | undefined)[0];
   const encUrl = enclosure?.["@_url"];
   if (typeof encUrl === "string" && /image|\.(jpg|jpeg|png|webp)/i.test(String(enclosure?.["@_type"] ?? encUrl))) {
     return encUrl;
@@ -72,22 +82,26 @@ export async function fetchRss(source: SourceConfig): Promise<RawItem[]> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
   const xml = await res.text();
-  const doc = parser.parse(xml) as Record<string, any>;
+  const doc = parser.parse(xml) as FeedNode;
 
-  const channel = doc?.rss?.channel ?? doc?.["rdf:RDF"] ?? doc?.feed ?? {};
-  const entries = [
-    ...asArray(channel.item),
-    ...asArray(channel.entry),
-    ...asArray(doc?.feed?.entry),
+  const channel =
+    pick(pick(doc, "rss"), "channel") ?? pick(doc, "rdf:RDF") ?? pick(doc, "feed") ?? {};
+
+  const entries: FeedNode[] = [
+    ...asArray(pick(channel, "item")),
+    ...asArray(pick(channel, "entry")),
+    ...asArray(pick(pick(doc, "feed"), "entry")),
   ];
 
   const items: RawItem[] = [];
-  for (const entry of entries) {
+  for (const entry of entries as FeedNode[]) {
     // Atom <link> is an attribute; RSS <link> is text.
-    const linkCandidates = asArray(entry.link);
-    const alternate = linkCandidates.find(
-      (l: any) => typeof l === "object" && (l["@_rel"] === "alternate" || !l["@_rel"]),
-    );
+    const linkCandidates = asArray(entry.link as FeedNode | FeedNode[] | undefined);
+    const alternate = linkCandidates.find((l) => {
+      if (typeof l !== "object" || l === null) return false;
+      const rel = (l as FeedNode)["@_rel"];
+      return rel === "alternate" || rel === undefined;
+    });
     const url =
       text(alternate) ?? text(linkCandidates[0]) ?? text(entry.guid) ?? text(entry.id);
     if (!url || !/^https?:/i.test(url)) continue;
@@ -103,7 +117,8 @@ export async function fetchRss(source: SourceConfig): Promise<RawItem[]> {
       lede: stripHtml(bodyHtml)?.slice(0, 600),
       author:
         text(entry["dc:creator"]) ??
-        text(entry.author?.name ?? entry.author) ??
+        // Atom nests the name; RSS puts it inline.
+        text(pick(entry, "author") && pick(pick(entry, "author"), "name") ? pick(pick(entry, "author"), "name") : entry.author) ??
         undefined,
       publisher: source.name || publisherFromUrl(url),
       imageUrl: firstImage(entry, bodyHtml),

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Bars, Panel, Stat } from "@/components/admin/Stat";
 import { pipelineStatus } from "@/lib/pipeline/tick";
 import { timeAgo } from "@/lib/format";
@@ -7,6 +8,14 @@ import {
 } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
+
+/** Shape of the per-stage counters runTick() writes into pipeline_runs. */
+interface TickCounts {
+  collect?: { inserted?: number };
+  cluster?: { created?: number };
+  summarize?: { summarized?: number };
+  durationMs?: number;
+}
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const dur = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`);
@@ -38,7 +47,7 @@ export default async function AdminPage({
                 {n === 1 ? "1h" : n === 168 ? "7d" : `${n}h`}
               </a>
             ))}
-            <a href="/" className="hover:text-[color:var(--color-ink)]">site →</a>
+            <Link href="/" className="hover:text-[color:var(--color-ink)]">site →</Link>
           </nav>
         </div>
         <p className="mono mt-1 text-[color:var(--color-ink-faint)]">
@@ -192,7 +201,7 @@ export default async function AdminPage({
         <Panel title="Recent ticks">
           <ul className="space-y-1 text-[0.85rem]">
             {ticks.map((t) => {
-              const c = (t.counts ?? {}) as any;
+              const c = (t.counts ?? {}) as TickCounts;
               return (
                 <li key={t.id} className="flex flex-wrap gap-x-3">
                   <span className={t.ok ? "" : "signal"}>{t.ok ? "●" : "▲"}</span>

@@ -6,23 +6,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint src scripts",
     "db:migrate": "psql \"${DATABASE_URL:-postgres://localhost:5432/wire_dev}\" -v ON_ERROR_STOP=1 -f db/migrations/001_init.sql",
     "pipeline:collect": "tsx scripts/run-collect.mts",
     "pipeline:cluster": "tsx scripts/run-cluster.mts",
     "eval:clustering": "tsx scripts/eval-clustering.mts",
     "probe:feeds": "tsx scripts/probe-feeds.mts",
-    "eval:embedders": "tsx scripts/eval-embedders.mts",
     "embed:backfill": "tsx scripts/backfill-embeddings.mts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "fast-xml-parser": "^5.12.1",
     "next": "16.5.1",
     "postgres": "^4.3.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "zod": "^4.6.7"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

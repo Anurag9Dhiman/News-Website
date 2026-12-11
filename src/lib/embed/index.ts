@@ -74,46 +74,6 @@ export const lexicalEmbedder: Embedder = {
   },
 };
 
-// ── Voyage ────────────────────────────────────────────────────────────────
-// voyage-4-lite: 1024 dims, $0.02/M tokens, 200M tokens free per account.
-
-async function voyageEmbed(texts: string[]): Promise<number[][]> {
-  const key = process.env.VOYAGE_API_KEY;
-  if (!key) throw new Error("VOYAGE_API_KEY not set");
-
-  const out: number[][] = [];
-  const BATCH = 96;
-
-  for (let i = 0; i < texts.length; i += BATCH) {
-    const batch = texts.slice(i, i + BATCH).map((t) => t.slice(0, 4000) || " ");
-    const res = await fetch("https://api.voyageai.com/v1/embeddings", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        model: "voyage-4-lite",
-        input: batch,
-        input_type: "document",
-        output_dimension: EMBED_DIM,
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) throw new Error(`voyage HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
-
-    const json = (await res.json()) as { data: { index: number; embedding: number[] }[] };
-    out.push(...json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding));
-  }
-  return out;
-}
-
-export const voyageEmbedder: Embedder = {
-  id: "voyage-4-lite",
-  dim: EMBED_DIM,
-  // A trained model separates the bands much more cleanly, so similarity can
-  // carry more of the decision and the entity guard less.
-  thresholds: { minSimilarity: 0.62, minEntityOverlap: 0.2 },
-  embed: voyageEmbed,
-};
-
 // ── Gemini ────────────────────────────────────────────────────────────────
 // gemini-embedding-001 at 1024 dims (Matryoshka truncation), taskType
 // CLUSTERING — which is literally the job here, and is a different objective
@@ -216,7 +176,7 @@ export const geminiEmbedder: Embedder = {
   id: "gemini-embedding-001",
   dim: EMBED_DIM,
   // Swept against the same 74 hand-labelled pairs as the lexical embedder
-  // (npm run eval:embedders): precision 1.000, recall 0.775, F1 0.873,
+  // (npm run eval:clustering): precision 1.000, recall 0.775, F1 0.873,
   // versus 0.929 / 0.650 / 0.765 for the lexical hash.
   //
   // The entity guard is near-free here: at sim 0.93, thresholds of 0.00,
@@ -239,7 +199,6 @@ export const geminiEmbedder: Embedder = {
 export function getEmbedder(): Embedder {
   if (process.env.EMBEDDER === "lexical") return lexicalEmbedder;
   if (process.env.GEMINI_API_KEY) return geminiEmbedder;
-  if (process.env.VOYAGE_API_KEY) return voyageEmbedder;
   return lexicalEmbedder;
 }
 
