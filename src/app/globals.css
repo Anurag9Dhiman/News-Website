@@ -1,26 +1,108 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Wire — design system.
+ *
+ * A newsroom, not a SaaS dashboard: hairline rules instead of card borders,
+ * a high-contrast serif for headlines, a monospace face carrying timestamps
+ * and source counts, and exactly one accent colour, reserved for signal
+ * (breaking, contested, live). No gradients, no rounded-card soup.
+ *
+ * Typefaces are system stacks on purpose: they render on first paint with
+ * zero layout shift and no font download, which matters more on a news site
+ * than a bespoke face would.
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --color-paper:        #fbfaf7;
+  --color-paper-sunk:   #f2f0ea;
+  --color-ink:          #16150f;
+  --color-ink-soft:     #4a483e;
+  --color-ink-faint:    #807d70;
+  --color-rule:         #ddd9cd;
+  --color-rule-strong:  #c3beae;
+  --color-signal:       #b0220f;
+  --color-signal-soft:  #f6e9e5;
+  --color-live:         #1c6b3f;
+
+  --font-display: Charter, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  @theme {
+    --color-paper:       #12120f;
+    --color-paper-sunk:  #1b1a16;
+    --color-ink:         #efece2;
+    --color-ink-soft:    #b3afa1;
+    --color-ink-faint:   #86826f;
+    --color-rule:        #302e27;
+    --color-rule-strong: #46433a;
+    --color-signal:      #e8674d;
+    --color-signal-soft: #2a1a16;
+    --color-live:        #5fbf8a;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+html {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
 }
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The one accent, used sparingly. */
+.signal { color: var(--color-signal); }
+
+.rule     { border-top: 1px solid var(--color-rule); }
+.rule-bot { border-bottom: 1px solid var(--color-rule); }
+
+a { color: inherit; text-decoration: none; }
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Headline links underline on hover only — keeps the index scannable. */
+.headline-link:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.25; }
+}
+.live-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--color-live);
+  animation: pulse-dot 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}
+
+::selection { background: var(--color-signal); color: var(--color-paper); }
