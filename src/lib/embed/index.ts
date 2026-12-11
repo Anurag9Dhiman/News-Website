@@ -91,6 +91,8 @@ const GEMINI_EMBED_MODEL = process.env.GEMINI_EMBED_MODEL ?? "gemini-embedding-0
  */
 const GEMINI_EMBED_BATCH = Number(process.env.GEMINI_EMBED_BATCH ?? 5);
 const GEMINI_EMBED_PACE_MS = Number(process.env.GEMINI_EMBED_PACE_MS ?? 900);
+/** Longest we will sleep waiting out a quota before deferring to the next tick. */
+const EMBED_MAX_WAIT_MS = Number(process.env.GEMINI_EMBED_MAX_WAIT_MS ?? 6_000);
 
 export class EmbedRateLimited extends Error {
   constructor(public readonly retryAfterMs: number) {
@@ -144,10 +146,15 @@ async function geminiEmbed(texts: string[]): Promise<number[][]> {
       if (res.status === 429) {
         const body = await res.text();
         const wait = parseRetryDelay(body) ?? 20_000;
-        // Two waits is already most of a tick; hand the rest to the next one
-        // rather than blocking. The pipeline is resumable by design.
-        if (++attempt > 2) throw new EmbedRateLimited(wait);
-        await sleep(Math.min(wait, 30_000));
+        // Fail fast rather than sleeping through the tick.
+        //
+        // Waiting out a quota inside one chunk starves every later stage:
+        // the deadline is only checked between chunks, so a couple of long
+        // sleeps here leave clustering and summarization unrun and the front
+        // page empty. One short retry, then hand the backlog to the next
+        // tick — the pipeline is resumable precisely so this is cheap.
+        if (++attempt > 1) throw new EmbedRateLimited(wait);
+        await sleep(Math.min(wait, EMBED_MAX_WAIT_MS));
         continue;
       }
 

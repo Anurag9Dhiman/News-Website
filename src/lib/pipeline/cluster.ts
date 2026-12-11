@@ -43,7 +43,10 @@ interface PendingArticle {
 }
 
 /** Stage 2: embed everything that has been collected but not yet vectorised. */
-export async function embedPending(limit = 300): Promise<{ embedded: number; embedder: string }> {
+export async function embedPending(
+  limit = 300,
+  deadline?: number,
+): Promise<{ embedded: number; embedder: string; hitDeadline: boolean }> {
   const embedder = getEmbedder();
 
   const rows = await sql<PendingArticle[]>`
@@ -53,7 +56,7 @@ export async function embedPending(limit = 300): Promise<{ embedded: number; emb
      order by coalesce(published_at, fetched_at) asc
      limit ${limit}
   `;
-  if (!rows.length) return { embedded: 0, embedder: embedder.id };
+  if (!rows.length) return { embedded: 0, embedder: embedder.id, hitDeadline: false };
 
   // Title carries most of the clustering signal; the lede disambiguates.
   const texts = rows.map((r) => `${r.title ?? ""}\n\n${(r.lede ?? "").slice(0, 1200)}`.trim());
@@ -63,8 +66,18 @@ export async function embedPending(limit = 300): Promise<{ embedded: number; emb
   // queued as 'new' for the next tick.
   const CHUNK = 20;
   let embedded = 0;
+  let hitDeadline = false;
 
   for (let i = 0; i < rows.length; i += CHUNK) {
+    // Stop with time to spare. On a cold start there are hundreds of articles
+    // to embed, and a free-tier embedder is slow enough to consume the whole
+    // tick — which leaves clustering and summarization unrun and the site
+    // showing nothing at all. Embedding fewer articles but finishing the
+    // pipeline puts real stories on the page from the first tick.
+    if (deadline && Date.now() > deadline) {
+      hitDeadline = true;
+      break;
+    }
     const slice = rows.slice(i, i + CHUNK);
     let vectors: number[][];
     try {
@@ -83,7 +96,7 @@ export async function embedPending(limit = 300): Promise<{ embedded: number; emb
     }
   }
 
-  return { embedded, embedder: embedder.id };
+  return { embedded, embedder: embedder.id, hitDeadline };
 }
 
 export interface ClusterResult {

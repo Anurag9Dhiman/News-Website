@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { collect } from "./collect";
 import { clusterPending, embedPending } from "./cluster";
@@ -41,10 +42,18 @@ export async function runTick(trigger: string): Promise<TickResult> {
   try {
     stages.collect = await collect(trigger);
 
-    if (left() > 8_000) stages.embed = await embedPending(400);
-    else budgetExhausted = true;
+    // Reserve time for the stages that actually produce visible output.
+    // Embedding is the slow one and will happily consume the entire budget
+    // on a cold start, leaving nothing clustered and an empty front page.
+    const RESERVE_MS = 18_000;
+    if (left() > 8_000) {
+      const embedDeadline = Date.now() + Math.max(4_000, left() - RESERVE_MS);
+      stages.embed = await embedPending(400, embedDeadline);
+    } else {
+      budgetExhausted = true;
+    }
 
-    if (left() > 6_000) stages.cluster = await clusterPending(400);
+    if (left() > 4_000) stages.cluster = await clusterPending(400);
     else budgetExhausted = true;
 
     // Summarization is the only stage that costs money, so it goes last and
@@ -63,6 +72,18 @@ export async function runTick(trigger: string): Promise<TickResult> {
              counts = ${sql.json({ ...stages, durationMs, budgetExhausted })}
        where id = ${run.id}
     `;
+
+    // Push the new stories out immediately instead of waiting for the ISR
+    // window. Without this a fresh deploy keeps serving the empty page that
+    // was pre-rendered at build time, when the database had no rows yet —
+    // the site looks broken while the pipeline is in fact working.
+    try {
+      revalidatePath("/");
+      revalidatePath("/topic/[slug]", "page");
+    } catch {
+      // Outside a request context (CLI runs) there is nothing to revalidate.
+    }
+
     return { ok: true, trigger, durationMs, stages, budgetExhausted };
   } catch (err) {
     const durationMs = Date.now() - started;
