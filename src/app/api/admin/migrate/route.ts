@@ -24,6 +24,18 @@ export async function POST(req: NextRequest) {
     req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? req.nextUrl.searchParams.get("key");
   if (provided !== secret) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
+  // Switching embedder requires clearing existing vectors: cosine similarity
+  // between a hashed lexical vector and a trained model's is meaningless, so
+  // a half-migrated corpus clusters worse than either space alone.
+  if (req.nextUrl.searchParams.get("reset") === "embeddings") {
+    await sql`delete from story_events`;
+    await sql`delete from stories`;
+    await sql`update articles set embedding = null, story_id = null, dup_of = null,
+                                  is_seed = false, contribution = null, state = 'new'`;
+    const [{ n }] = await sql<{ n: string }[]>`select count(*)::text as n from articles`;
+    return NextResponse.json({ ok: true, reset: "embeddings", articlesRequeued: n });
+  }
+
   try {
     const path = join(process.cwd(), "db", "migrations", "001_init.sql");
     const ddl = readFileSync(path, "utf8");
