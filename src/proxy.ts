@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
 /**
- * Admin gate.
+ * Admin gate. (Next 16 renamed this convention from `middleware` to `proxy`.)
  *
  * Two ways in, because the dashboard has two audiences: a person who types a
  * password, and a reviewer who should be able to open one link and see real
  * numbers. `?key=` authenticates and sets an httpOnly cookie, so the secret
  * leaves the URL bar after the first request.
  */
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const expected = process.env.ADMIN_PASSWORD;
   if (!expected) return NextResponse.next();
 
