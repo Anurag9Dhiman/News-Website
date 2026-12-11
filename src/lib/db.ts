@@ -19,17 +19,16 @@ export const sql =
     idle_timeout: 20,
     connect_timeout: 10,
     prepare: false,
-    types: {
-      // pgvector round-trips as a bracketed string, not a Postgres array.
-      vector: {
-        to: 0,
-        from: [],
-        serialize: (v: number[]) => `[${v.join(",")}]`,
-        parse: (v: string) => v.slice(1, -1).split(",").map(Number),
-      },
-    },
+    ssl: connectionString.includes("localhost") ? false : "require",
   });
 
 if (process.env.NODE_ENV !== "production") global.__wire_sql = sql;
 
-export const toVector = (v: number[]) => `[${v.join(",")}]`;
+/**
+ * pgvector's text form. Passed as a bind parameter and cast with `::vector`
+ * at the call site, which avoids depending on the extension's runtime OID.
+ */
+export const toVector = (v: number[]) => `[${v.map((x) => x.toFixed(6)).join(",")}]`;
+
+export const fromVector = (v: string | number[]): number[] =>
+  Array.isArray(v) ? v : v.slice(1, -1).split(",").map(Number);
