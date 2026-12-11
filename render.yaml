@@ -1,0 +1,33 @@
+# Render blueprint. Import the repo and Render reads this.
+#
+# The database is deliberately NOT defined here: Render's free Postgres
+# expires 30 days after creation and has no backups. Point DATABASE_URL at a
+# Supabase (or Neon) pooler URI instead — that is also what provides pg_cron
+# for the 5-minute ingestion schedule.
+services:
+  - type: web
+    name: wire
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/status
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Free web services spin down after 15 minutes without traffic, and
+      # cold start takes ~1 minute. The external 5-minute cron that drives
+      # ingestion also keeps this awake, so the two needs cancel out.
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
