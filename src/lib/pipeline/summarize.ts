@@ -134,6 +134,17 @@ ${blocks.join("\n\n")}
 Write the merged account. Cite source indices on every bullet.`;
 }
 
+/** How long a failed story waits before the pipeline tries it again. */
+const FAILED_RETRY_MINUTES = Number(process.env.SUMMARY_RETRY_MINUTES ?? 10);
+
+/**
+ * Tokens-per-minute ceiling of the free tiers in play (Groq gpt-oss-20b is
+ * 8000 TPM). Summarizing more stories than this per tick guarantees 429s, so
+ * the stage stops when its own estimate says it is close rather than firing
+ * requests it knows will be refused.
+ */
+const TPM_BUDGET = Number(process.env.SUMMARY_TPM_BUDGET ?? 7000);
+
 export interface SummarizeResult {
   summarized: number;
   skipped: number;
@@ -153,16 +164,40 @@ export async function summarizePending(limit = 12): Promise<SummarizeResult> {
     return { ...result, skipped: -1 };
   }
 
+  // Stories needing a summary: never summarized, materially changed since the
+  // last one, or previously failed and now due a retry.
+  //
+  // The retry clause matters: free-tier rate limits make transient failure
+  // normal, and without it a story that failed once stayed unsummarized
+  // forever — which is exactly what happened before this was added.
   const stories = await sql<{ id: string; article_count: number }[]>`
-    select id, article_count
-      from stories
-     where status = 'pending'
-        or (summarized_at is not null and article_count >= articles_at_summary + 2)
-     order by article_count desc, last_article_at desc
+    select s.id, s.article_count
+      from stories s
+     where s.headline is not null
+       and (
+             s.status = 'pending'
+          or (s.status = 'summarized' and s.article_count >= s.articles_at_summary + 2)
+          or (s.status = 'failed' and not exists (
+                select 1 from llm_calls l
+                 where l.story_id = s.id and l.ok = false
+                   and l.ts > now() - ${`${FAILED_RETRY_MINUTES} minutes`}::interval))
+         )
+     -- Deliberately no "failed last" sort key: with hundreds of pending
+     -- stories that buries a retry behind a queue it never reaches, which
+     -- made the retry clause above dead code. A story due a retry competes
+     -- on the same terms as everything else, and the backoff caps the cost.
+     order by s.article_count desc, s.last_article_at desc
      limit ${limit}
   `;
 
+  let tokensUsed = 0;
+
   for (const story of stories) {
+    if (tokensUsed > TPM_BUDGET) {
+      result.skipped += 1;
+      continue; // leave it for the next tick rather than earn a 429
+    }
+
     const sources = await sql<SourceRow[]>`
       select a.id, a.title, a.lede, a.publisher, a.author, a.url, a.published_at, a.kind
         from articles a
@@ -186,6 +221,7 @@ export async function summarizePending(limit = 12): Promise<SummarizeResult> {
 
       await persistSummary(story.id, res.data, sources);
       result.summarized++;
+      tokensUsed += res.inputTokens + res.outputTokens;
 
       await sql`
         insert into llm_calls (model, purpose, input_tokens, output_tokens, cost_usd, story_id, ok)

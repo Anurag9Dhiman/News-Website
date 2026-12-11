@@ -204,12 +204,20 @@ export async function generateJson<T>(opts: GenerateOpts): Promise<GenerateResul
   if (!providers.length) throw new Error("no LLM provider configured");
 
   const errors: string[] = [];
-  for (const p of providers) {
-    try {
-      return await p.generate<T>(opts);
-    } catch (err) {
-      errors.push(`${p.id}: ${(err as Error).message}`);
+
+  // Two passes. Rate limits and 503s are both transient and both common on
+  // free tiers, and they can land on every provider at once — a single pass
+  // turns a two-second blip into a story that never gets summarized.
+  for (let pass = 0; pass < 2; pass++) {
+    for (const p of providers) {
+      try {
+        return await p.generate<T>(opts);
+      } catch (err) {
+        errors.push(`${p.id}: ${(err as Error).message.slice(0, 120)}`);
+      }
     }
+    if (pass === 0) await new Promise((r) => setTimeout(r, 1500));
   }
+
   throw new Error(`all providers failed — ${errors.join(" | ")}`);
 }
