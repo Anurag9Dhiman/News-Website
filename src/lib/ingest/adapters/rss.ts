@@ -1,7 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { politeFetch } from "../http";
 import type { RawItem, SourceConfig } from "../types";
-import { publisherFromUrl } from "../url";
+import { extractXPostUrls, publisherFromUrl } from "../url";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -108,7 +108,9 @@ export async function fetchRss(source: SourceConfig): Promise<RawItem[]> {
       publisher: source.name || publisherFromUrl(url),
       imageUrl: firstImage(entry, bodyHtml),
       publishedAt: parseDate(entry.pubDate, entry.published, entry.updated, entry["dc:date"]),
-      raw: { feed: source.id },
+      // X posts the reporter embedded in the piece. Free, credential-less
+      // discovery of the posts that are actually part of the story.
+      raw: { feed: source.id, xPosts: bodyHtml ? extractXPostUrls(bodyHtml) : [] },
     });
   }
   return items;
