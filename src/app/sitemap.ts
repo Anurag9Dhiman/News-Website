@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { sql } from "@/lib/db";
-import { getTopics } from "@/lib/queries";
+import { getTopics, tolerateMissingSchema } from "@/lib/queries";
 import { siteOrigin } from "@/lib/site";
 import { topicSlug } from "@/lib/format";
 
@@ -9,12 +9,14 @@ export const revalidate = 600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = await siteOrigin();
 
-  const stories = await sql<{ slug: string; last_article_at: Date }[]>`
+  // Same reason as the homepage: this renders at build time, before any
+  // migration has run, so a missing table must not take down the build.
+  const stories = await tolerateMissingSchema<{ slug: string; last_article_at: Date }>(sql`
     select slug, last_article_at from stories
      where slug is not null and headline is not null
        and last_article_at > now() - interval '30 days'
      order by last_article_at desc limit 2000
-  `;
+  `);
   const topics = await getTopics();
 
   return [

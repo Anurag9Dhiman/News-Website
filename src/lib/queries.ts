@@ -9,7 +9,7 @@ import { sql } from "@/lib/db";
  * page, so a missing relation degrades to "no stories" and the real empty
  * state renders. Any other database error still throws.
  */
-async function tolerateMissingSchema<T>(work: Promise<readonly T[]>, fallback: T[] = []): Promise<readonly T[]> {
+export async function tolerateMissingSchema<T>(work: Promise<readonly T[]>, fallback: T[] = []): Promise<readonly T[]> {
   try {
     return await work;
   } catch (err) {

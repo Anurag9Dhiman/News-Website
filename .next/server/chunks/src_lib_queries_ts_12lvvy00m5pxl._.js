@@ -27,6 +27,6 @@ module.exports=[85849,a=>{"use strict";var b=a.i(43793);async function c(a,b=[])
        + ln(1 + s.heat) * 0.8
      ) desc
      limit ${e}
-  `)}])}];
+  `)},"r",0,c])}];
 
 //# sourceMappingURL=src_lib_queries_ts_12lvvy00m5pxl._.js.map
