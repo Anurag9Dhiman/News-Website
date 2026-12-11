@@ -1,5 +1,5 @@
 import { sql, toVector, fromVector } from "@/lib/db";
-import { cosine, getEmbedder } from "@/lib/embed";
+import { cosine, EmbedRateLimited, getEmbedder } from "@/lib/embed";
 import { entityOverlap } from "@/lib/ingest/entities";
 import { fromSigned64, hammingDistance } from "@/lib/ingest/simhash";
 
@@ -57,16 +57,33 @@ export async function embedPending(limit = 300): Promise<{ embedded: number; emb
 
   // Title carries most of the clustering signal; the lede disambiguates.
   const texts = rows.map((r) => `${r.title ?? ""}\n\n${(r.lede ?? "").slice(0, 1200)}`.trim());
-  const vectors = await embedder.embed(texts);
 
-  for (let i = 0; i < rows.length; i++) {
-    await sql`
-      update articles
-         set embedding = ${toVector(vectors[i])}::vector, state = 'embedded'
-       where id = ${rows[i].id}
-    `;
+  // Embed in chunks and persist each chunk: if the provider rate-limits
+  // part-way through, the work already done is kept and the remainder stays
+  // queued as 'new' for the next tick.
+  const CHUNK = 20;
+  let embedded = 0;
+
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const slice = rows.slice(i, i + CHUNK);
+    let vectors: number[][];
+    try {
+      vectors = await embedder.embed(texts.slice(i, i + CHUNK));
+    } catch (err) {
+      if (err instanceof EmbedRateLimited) break;
+      throw err;
+    }
+    for (let k = 0; k < slice.length; k++) {
+      await sql`
+        update articles
+           set embedding = ${toVector(vectors[k])}::vector, state = 'embedded'
+         where id = ${slice[k].id}
+      `;
+      embedded++;
+    }
   }
-  return { embedded: rows.length, embedder: embedder.id };
+
+  return { embedded, embedder: embedder.id };
 }
 
 export interface ClusterResult {

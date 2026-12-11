@@ -1,6 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
+import { generateJson, llmAvailable, type JsonSchema } from "@/lib/llm";
 import { sql } from "@/lib/db";
 
 export const TOPICS = [
@@ -15,43 +13,76 @@ export const TOPICS = [
  * summary into something a reader can check. Bullets that come back without
  * a usable citation are dropped before render — the grounding rule is
  * enforced in code, not merely requested in the prompt.
+ *
+ * Expressed as plain JSON Schema so one definition drives both providers;
+ * the LLM layer translates it to each dialect.
  */
-const StorySummary = z.object({
-  headline: z.string().describe("One synthesized headline, under 90 characters. Not copied from any single source."),
-  tldr: z.string().describe("At most two sentences stating what happened and why it matters."),
-  bullets: z.array(
-    z.object({
-      text: z.string().describe("One specific, factual sentence."),
-      source_ids: z.array(z.number().int()).describe("Indices of the sources supporting this exact claim. Never empty."),
-    }),
-  ).describe("Two to four bullets: what is new, why it matters, what is still unresolved."),
-  topic: z.enum(TOPICS),
-  contested: z.boolean().describe("True only if sources state materially conflicting facts."),
-  disagreements: z.array(
-    z.object({
-      claim: z.string().describe("The point sources disagree on."),
-      positions: z.array(z.object({
-        source_id: z.number().int(),
-        says: z.string().describe("What that source specifically claims."),
-      })),
-    }),
-  ).describe("Empty unless contested is true."),
-  contributions: z.array(
-    z.object({
-      source_id: z.number().int(),
-      added: z.string().describe("Six words or fewer: what this source added that earlier ones did not."),
-    }),
-  ).describe("One entry per source, in the order they appear."),
-});
-
-export type StorySummaryShape = z.infer<typeof StorySummary>;
-
-const MODEL = process.env.SUMMARY_MODEL ?? "claude-haiku-5-5";
-const PRICING: Record<string, { in: number; out: number }> = {
-  "claude-haiku-5-5": { in: 0.1, out: 0.5 },
-  "claude-sonnet-5-5": { in: 2, out: 10 },
-  "claude-opus-5-5": { in: 4, out: 20 },
+const SUMMARY_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: {
+    headline: { type: "string", description: "One synthesized headline under 90 characters. Not copied from any single source." },
+    tldr: { type: "string", description: "At most two sentences: what happened and why it matters." },
+    bullets: {
+      type: "array",
+      description: "Two to four bullets: what is new, why it matters, what is unresolved.",
+      items: {
+        type: "object",
+        properties: {
+          text: { type: "string", description: "One specific, factual sentence." },
+          source_ids: { type: "array", description: "Indices of sources supporting this exact claim. Never empty.", items: { type: "integer" } },
+        },
+        required: ["text", "source_ids"],
+      },
+    },
+    topic: { type: "string", enum: [...TOPICS] },
+    contested: { type: "boolean", description: "True only if sources state materially conflicting facts." },
+    disagreements: {
+      type: "array",
+      description: "Empty unless contested is true.",
+      items: {
+        type: "object",
+        properties: {
+          claim: { type: "string", description: "The point sources disagree on." },
+          positions: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                source_id: { type: "integer" },
+                says: { type: "string", description: "What that source specifically claims." },
+              },
+              required: ["source_id", "says"],
+            },
+          },
+        },
+        required: ["claim", "positions"],
+      },
+    },
+    contributions: {
+      type: "array",
+      description: "One entry per source: what it added that earlier ones did not.",
+      items: {
+        type: "object",
+        properties: {
+          source_id: { type: "integer" },
+          added: { type: "string", description: "Six words or fewer." },
+        },
+        required: ["source_id", "added"],
+      },
+    },
+  },
+  required: ["headline", "tldr", "bullets", "topic", "contested", "disagreements", "contributions"],
 };
+
+export interface StorySummaryShape {
+  headline: string;
+  tldr: string;
+  bullets: { text: string; source_ids: number[] }[];
+  topic: string;
+  contested: boolean;
+  disagreements: { claim: string; positions: { source_id: number; says: string }[] }[];
+  contributions: { source_id: number; added: string }[];
+}
 
 const SYSTEM = `You are a wire editor. You merge several outlets' coverage of one event into a single clear account.
 
@@ -60,7 +91,18 @@ Rules, in order of importance:
 2. Every bullet must cite the source indices that support that specific claim. A claim you cannot attribute is a claim you must drop.
 3. When sources conflict on a material fact — a number, a name, a cause — do not average them or pick one. Set contested and record each side in disagreements.
 4. Write plainly. No hype, no "revolutionary", no editorialising about significance beyond what sources report.
-5. The headline must be your own synthesis, not a copy of any single source's headline.`;
+5. The headline must be your own synthesis, not a copy of any single source's headline.
+
+Choosing the topic — pick what the story is *about*, not the kind of company involved:
+- "AI": model releases, AI capability, AI research, AI products.
+- "Chips & Hardware": semiconductors, fabs, devices, data-centre hardware.
+- "Policy & Regulation": lawmakers, regulators, courts, export controls, antitrust.
+- "Security": breaches, vulnerabilities, cyberattacks.
+- "Business & Funding": funding rounds, earnings, M&A, executive moves, layoffs.
+- "Consumer Tech": apps, games, phones, reviews, things people buy or play.
+- "Science": research outside computing.
+- "Other": only when nothing above fits.
+A chipmaker testifying before Congress about export rules is Policy & Regulation, not Business & Funding. A video game announcement is Consumer Tech.`;
 
 interface SourceRow {
   id: string;
@@ -92,12 +134,6 @@ ${blocks.join("\n\n")}
 Write the merged account. Cite source indices on every bullet.`;
 }
 
-let client: Anthropic | null = null;
-function getClient(): Anthropic {
-  if (!client) client = new Anthropic();
-  return client;
-}
-
 export interface SummarizeResult {
   summarized: number;
   skipped: number;
@@ -113,7 +149,7 @@ export interface SummarizeResult {
 export async function summarizePending(limit = 12): Promise<SummarizeResult> {
   const result: SummarizeResult = { summarized: 0, skipped: 0, failed: 0, costUsd: 0 };
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!llmAvailable()) {
     return { ...result, skipped: -1 };
   }
 
@@ -140,38 +176,27 @@ export async function summarizePending(limit = 12): Promise<SummarizeResult> {
     }
 
     try {
-      const res = await getClient().messages.parse({
-        model: MODEL,
-        max_tokens: 4000,
+      const res = await generateJson<StorySummaryShape>({
         system: SYSTEM,
-        messages: [{ role: "user", content: buildPrompt(sources) }],
-        output_config: {
-          format: zodOutputFormat(StorySummary),
-          effort: "low", // summarizing supplied text needs no deliberation
-        },
+        prompt: buildPrompt(sources),
+        schema: SUMMARY_SCHEMA,
+        schemaName: "story_summary",
+        maxTokens: 2000,
       });
 
-      const parsed = res.parsed_output;
-      if (!parsed) throw new Error("model returned unparseable output");
-
-      await persistSummary(story.id, parsed, sources);
-
-      const price = PRICING[MODEL] ?? PRICING["claude-haiku-5-5"];
-      const cost =
-        (res.usage.input_tokens / 1e6) * price.in + (res.usage.output_tokens / 1e6) * price.out;
-      result.costUsd += cost;
+      await persistSummary(story.id, res.data, sources);
       result.summarized++;
 
       await sql`
         insert into llm_calls (model, purpose, input_tokens, output_tokens, cost_usd, story_id, ok)
-        values (${MODEL}, 'summarize', ${res.usage.input_tokens}, ${res.usage.output_tokens},
-                ${cost.toFixed(6)}, ${story.id}, true)
+        values (${res.provider + "/" + res.model}, 'summarize', ${res.inputTokens}, ${res.outputTokens},
+                0, ${story.id}, true)
       `;
     } catch (err) {
       result.failed++;
       await sql`update stories set status = 'failed' where id = ${story.id}`;
       await sql`
-        insert into llm_calls (model, purpose, story_id, ok) values (${MODEL}, 'summarize', ${story.id}, false)
+        insert into llm_calls (model, purpose, story_id, ok) values ('unavailable', 'summarize', ${story.id}, false)
       `;
       console.error(`summarize failed for ${story.id}:`, (err as Error).message);
     }

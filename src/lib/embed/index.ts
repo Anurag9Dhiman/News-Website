@@ -114,12 +114,121 @@ export const voyageEmbedder: Embedder = {
   embed: voyageEmbed,
 };
 
+// ── Gemini ────────────────────────────────────────────────────────────────
+// gemini-embedding-001 at 1024 dims (Matryoshka truncation), taskType
+// CLUSTERING — which is literally the job here, and is a different objective
+// from the retrieval-tuned default.
+
+const GEMINI_EMBED_MODEL = process.env.GEMINI_EMBED_MODEL ?? "gemini-embedding-001";
+
+/**
+ * Batch size is 5 by measurement, not by preference.
+ *
+ * The free tier enforces a recovering per-minute quota: batches of 20 and
+ * even single requests in quick succession return 429, batches of 5 with
+ * pacing succeed. The 429 body carries a `retryDelay`, so we obey the
+ * server's own hint instead of inventing a backoff curve.
+ */
+const GEMINI_EMBED_BATCH = Number(process.env.GEMINI_EMBED_BATCH ?? 5);
+const GEMINI_EMBED_PACE_MS = Number(process.env.GEMINI_EMBED_PACE_MS ?? 900);
+
+export class EmbedRateLimited extends Error {
+  constructor(public readonly retryAfterMs: number) {
+    super(`embedding provider rate-limited; retry in ${Math.round(retryAfterMs / 1000)}s`);
+    this.name = "EmbedRateLimited";
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Google returns `retryDelay: "27s"` inside error.details. */
+function parseRetryDelay(body: string): number | null {
+  try {
+    const j = JSON.parse(body);
+    for (const d of j?.error?.details ?? []) {
+      const m = String(d.retryDelay ?? "").match(/^(\d+(?:\.\d+)?)s$/);
+      if (m) return Math.ceil(parseFloat(m[1]) * 1000);
+    }
+  } catch { /* not JSON */ }
+  return null;
+}
+
+async function geminiEmbed(texts: string[]): Promise<number[][]> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY not set");
+
+  const out: number[][] = [];
+
+  for (let i = 0; i < texts.length; i += GEMINI_EMBED_BATCH) {
+    const batch = texts.slice(i, i + GEMINI_EMBED_BATCH);
+    let attempt = 0;
+
+    for (;;) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBED_MODEL}:batchEmbedContents?key=${key}`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            requests: batch.map((t) => ({
+              model: `models/${GEMINI_EMBED_MODEL}`,
+              content: { parts: [{ text: t.slice(0, 8000) || " " }] },
+              taskType: "CLUSTERING",
+              outputDimensionality: EMBED_DIM,
+            })),
+          }),
+          signal: AbortSignal.timeout(45_000),
+        },
+      );
+
+      if (res.status === 429) {
+        const body = await res.text();
+        const wait = parseRetryDelay(body) ?? 20_000;
+        // Two waits is already most of a tick; hand the rest to the next one
+        // rather than blocking. The pipeline is resumable by design.
+        if (++attempt > 2) throw new EmbedRateLimited(wait);
+        await sleep(Math.min(wait, 30_000));
+        continue;
+      }
+
+      if (!res.ok) throw new Error(`gemini embed HTTP ${res.status}: ${(await res.text()).slice(0, 160)}`);
+
+      const json = (await res.json()) as { embeddings: { values: number[] }[] };
+      // Truncated Matryoshka vectors are no longer unit length; cosine needs
+      // renormalising or every downstream threshold shifts.
+      out.push(...json.embeddings.map((e) => normalize(e.values)));
+      break;
+    }
+
+    if (i + GEMINI_EMBED_BATCH < texts.length) await sleep(GEMINI_EMBED_PACE_MS);
+  }
+  return out;
+}
+
+function normalize(v: number[]): number[] {
+  let n = 0;
+  for (const x of v) n += x * x;
+  n = Math.sqrt(n) || 1;
+  return v.map((x) => x / n);
+}
+
+export const geminiEmbedder: Embedder = {
+  id: "gemini-embedding-001",
+  dim: EMBED_DIM,
+  // Placeholder until swept against the labelled set — see
+  // scripts/eval-clustering.mts. Never ship a threshold nobody measured.
+  thresholds: { minSimilarity: 0.72, minEntityOverlap: 0.15 },
+  embed: geminiEmbed,
+};
+
 /**
  * One embedder per process, chosen by what is configured.
  * Falling back is loud in the logs but never fatal: a missing key degrades
  * clustering quality, it does not stop the pipeline.
  */
 export function getEmbedder(): Embedder {
+  if (process.env.EMBEDDER === "lexical") return lexicalEmbedder;
+  if (process.env.GEMINI_API_KEY) return geminiEmbedder;
   if (process.env.VOYAGE_API_KEY) return voyageEmbedder;
   return lexicalEmbedder;
 }
