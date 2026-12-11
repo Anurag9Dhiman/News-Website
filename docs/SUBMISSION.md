@@ -1,6 +1,9 @@
 # Wire — submission note
 
-**Live site:** _(URL)_ · **Admin:** _(URL)_`/admin?key=<ADMIN_PASSWORD>` · **Repo:** github.com/Anurag9Dhiman/News-Website
+**Live site:** https://wire-3ggq.onrender.com
+**Admin dashboard:** https://wire-3ggq.onrender.com/admin?key=ADMIN_PASSWORD_HERE
+**Repository:** https://github.com/Anurag9Dhiman/News-Website
+**Pipeline status (public):** https://wire-3ggq.onrender.com/status
 
 ## What I built
 
@@ -63,5 +66,11 @@ Still rough: free-tier rate limits are the binding constraint (Groq 8k TPM), so 
 several ticks to fully summarize; GDELT is disabled (429s and empty 200s); topic classification
 occasionally slips; recall is 0.775, so some genuine merges are missed.
 
-**Not done: deployment.** Everything is built, rehearsed end-to-end against an empty database, and
-schema-validated — but hosting needs an account login I couldn't complete in the window.
+**Known limitation at submission time:** Gemini's free embedding quota ran out mid-backfill, so
+of ~420 ingested articles only a subset are clustered and summarized so far. Ingestion, dedup and
+the cron are all running; the rest clusters as quota recovers. The system falls back to a
+no-quota lexical embedder (`EMBEDDER=lexical`) if needed, at measurably lower clustering quality.
+
+**Free-tier hosting caveat:** Render's free instance sleeps after 15 minutes idle. The 5-minute
+ingestion cron also keeps it awake, so this should not be visible — but a first request after an
+outage may take ~50s.
