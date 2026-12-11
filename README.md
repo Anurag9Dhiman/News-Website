@@ -182,7 +182,10 @@ npm run dev
 |---|---|
 | `npm run pipeline:collect` | one ingestion pass across all sources |
 | `npm run pipeline:cluster` | embed and cluster what was collected |
-| `npm run eval:clustering` | threshold sweep against the labelled set |
+| `npm run eval:clustering` | threshold sweep against the labelled pair set |
+| `npm run eval:judge` | calibrate the groundedness judge (exits non-zero if it fails) |
+| `npm run eval:groundedness` | measure whether cited sources support each claim |
 | `npm run probe:feeds` | check every configured feed is alive |
+| `npm run lint` | eslint; `src/` is clean with no suppressions |
 
 Deployment, including the three schedulers: [`docs/deploy.md`](docs/deploy.md).
