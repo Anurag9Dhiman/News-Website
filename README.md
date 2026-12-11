@@ -35,7 +35,10 @@ dropped before render. Where outlets report conflicting facts, the story is
 marked contested and each position is shown beside the outlet that holds it,
 rather than averaged into a single confident sentence.
 
-**Measures itself.** See [Measured quality](#measured-quality).
+**Measures itself.** On the latest full run: 454 articles from 28 sources
+collapsed into 415 stories, 26 of them multi-source, largest cluster 8
+independent outlets on one event. Every rendered summary bullet (32/32)
+carried at least one resolvable source. See [Measured quality](#measured-quality).
 
 ---
 
@@ -51,6 +54,21 @@ npm run eval:clustering
 each labelled by hand as same-story or different-story. The set deliberately
 over-samples hard cases — pairs the system already finds plausible — so the
 numbers are pessimistic relative to production traffic.
+
+| embedder | similarity | entity overlap | precision | recall | F1 |
+|---|---|---|---|---|---|
+| hashed lexical (no-key fallback) | ≥ 0.22 | ≥ 0.20 | 0.929 | 0.650 | 0.765 |
+| **gemini-embedding-001** | **≥ 0.93** | **≥ 0.15** | **1.000** | **0.775** | **0.873** |
+
+Both thresholds are swept over the full cosine range for each embedder,
+because they put their decision boundaries in completely different places —
+0.22 for the hash, 0.93 for Gemini. A sweep range tuned to one finds nothing
+for the other, which is a mistake this repo made before it was caught.
+
+With real embeddings the entity guard stops carrying the decision: at sim
+0.93, entity thresholds of 0.00, 0.10 and 0.15 score identically. It is kept
+at 0.15 as near-free insurance against the "same template, different company"
+case the labelled set may not cover.
 
 The hardest discrimination in the set: the corpus contains four separate
 Nvidia/Huang events from one day (congressional testimony, the chip-ownership
@@ -125,6 +143,13 @@ Max cluster size went 16 → 3 while multi-source stories went *up*.
 
 **The first thresholds missed half of all true merges** (recall 0.425). Only
 visible because the eval existed.
+
+**The eval itself had a bug.** Its sweep only searched similarity up to 0.80 —
+below where Gemini's boundary actually sits — and when no operating point met
+the precision floor it printed an uninitialised placeholder instead of saying
+so, reporting "precision 0.492" under a "precision >= 0.90" heading. A
+measurement harness is code, and needs the same scepticism as the code it
+measures.
 
 **Topic classification was quietly wrong** — a BioShock announcement filed under
 "Business & Funding" — until the enum was given explicit guidance.

@@ -43,7 +43,10 @@ function score(minSim: number, minEnt: number) {
   return { tp, fp, fn, tn, precision, recall, f1: precision + recall ? (2 * precision * recall) / (precision + recall) : 0 };
 }
 
-const sims = Array.from({ length: 36 }, (_, i) => +(0.1 + i * 0.02).toFixed(2));
+// Sweep the whole usable cosine range. Embedders put their decision boundary
+// in very different places - the lexical hash decides around 0.22, Gemini
+// around 0.93 - so a range tuned to one silently finds nothing for the other.
+const sims = Array.from({ length: 90 }, (_, i) => +(0.10 + i * 0.01).toFixed(2));
 const ents = [0, 0.1, 0.15, 0.2, 0.25, 0.3, 0.34, 0.4];
 
 console.log(`matched ${scored.length}/${labels.size} labelled pairs`);
@@ -53,13 +56,19 @@ const pct = (a: number[], q: number) => a.length ? a[Math.floor((a.length - 1) *
 console.log(`same-story  sim p10=${pct(trueSims, .1)} p50=${pct(trueSims, .5)} p90=${pct(trueSims, .9)}`);
 console.log(`diff-story  sim p10=${pct(falseSims, .1)} p50=${pct(falseSims, .5)} p90=${pct(falseSims, .9)}`);
 
-let best = { f1: -1, s: 0, e: 0, m: score(0, 0) };
+let best: { f1: number; s: number; e: number; m: ReturnType<typeof score> } | null = null;
 for (const s of sims) for (const e of ents) {
   const m = score(s, e);
-  if (m.precision >= 0.9 && m.f1 > best.f1) best = { f1: m.f1, s, e, m };
+  if (m.precision >= 0.9 && (!best || m.f1 > best.f1)) best = { f1: m.f1, s, e, m };
 }
-console.log(`\nbest at precision>=0.90 → sim>=${best.s} entity>=${best.e}`);
-console.log(`  precision ${best.m.precision.toFixed(3)}  recall ${best.m.recall.toFixed(3)}  F1 ${best.m.f1.toFixed(3)}  (tp=${best.m.tp} fp=${best.m.fp} fn=${best.m.fn})`);
+if (!best) {
+  // Report the absence rather than an uninitialised placeholder: "no
+  // operating point reaches the precision floor" is itself a finding.
+  console.log(`\nno threshold pair reaches precision >= 0.90 on this set`);
+} else {
+  console.log(`\nbest at precision>=0.90 → sim>=${best.s} entity>=${best.e}`);
+  console.log(`  precision ${best.m.precision.toFixed(3)}  recall ${best.m.recall.toFixed(3)}  F1 ${best.m.f1.toFixed(3)}  (tp=${best.m.tp} fp=${best.m.fp} fn=${best.m.fn})`);
+}
 
 let bestAny = { f1: -1, s: 0, e: 0, m: score(0, 0) };
 for (const s of sims) for (const e of ents) {

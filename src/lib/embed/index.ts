@@ -215,9 +215,19 @@ function normalize(v: number[]): number[] {
 export const geminiEmbedder: Embedder = {
   id: "gemini-embedding-001",
   dim: EMBED_DIM,
-  // Placeholder until swept against the labelled set — see
-  // scripts/eval-clustering.mts. Never ship a threshold nobody measured.
-  thresholds: { minSimilarity: 0.72, minEntityOverlap: 0.15 },
+  // Swept against the same 74 hand-labelled pairs as the lexical embedder
+  // (npm run eval:embedders): precision 1.000, recall 0.775, F1 0.873,
+  // versus 0.929 / 0.650 / 0.765 for the lexical hash.
+  //
+  // The entity guard is near-free here: at sim 0.93, thresholds of 0.00,
+  // 0.10 and 0.15 score identically, so it is kept as insurance against the
+  // "same template, different company" case these pairs may not cover —
+  // it simply stops carrying the decision the way it did for the hash.
+  //
+  // 0.93 sits just before a cliff: 0.94 holds precision but drops recall
+  // 0.775 -> 0.525. The cliff costs recall, not precision, which is the
+  // right way round for a news front page.
+  thresholds: { minSimilarity: 0.93, minEntityOverlap: 0.15 },
   embed: geminiEmbed,
 };
 
