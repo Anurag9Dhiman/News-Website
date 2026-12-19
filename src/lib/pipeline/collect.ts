@@ -2,7 +2,7 @@ import { sql } from "@/lib/db";
 import { SOURCES } from "@/lib/sources";
 import { fetchRss } from "@/lib/ingest/adapters/rss";
 import { fetchGdelt, fetchHackerNews, fetchReddit } from "@/lib/ingest/adapters/social";
-import { fetchEmbeddedPosts, fetchViaTwitterApiIo, type XPostRef } from "@/lib/ingest/adapters/x";
+import { fetchEmbeddedPosts, fetchPaidTimelines, type XPostRef } from "@/lib/ingest/adapters/x";
 import { extractEntities } from "@/lib/ingest/entities";
 import { simhash, toSigned64 } from "@/lib/ingest/simhash";
 import type { RawItem, SourceConfig } from "@/lib/ingest/types";
@@ -163,7 +163,7 @@ export async function collect(trigger = "manual"): Promise<CollectResult> {
   const xItems: RawItem[] = [];
   const xHealth: { tier: string; ok: boolean; skipped?: boolean; n: number; ms: number; error?: string }[] = [];
 
-  const paid = await fetchViaTwitterApiIo();
+  const paid = await fetchPaidTimelines();
   xHealth.push({ tier: paid.tier, ok: paid.ok, skipped: paid.skipped, n: paid.items.length, ms: paid.latencyMs, error: paid.error });
   xItems.push(...paid.items);
 

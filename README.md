@@ -127,8 +127,11 @@ and recorded in [`docs/x-sourcing-probe.md`](docs/x-sourcing-probe.md): nitter
 extracts the X posts reporters already embed in their copy — present in the RSS
 payload we fetch anyway, costing no extra requests — and hydrates them through
 public oEmbed. Editorially this is also better than a handle firehose: these are
-the posts reporters judged newsworthy. A paid read API slots in as a higher tier
-when a key is present.
+the posts reporters judged newsworthy. To add paid timeline reads, set `BLIPBIRD_API_KEY`
+in the server's collection environment. This overrides `TWITTERAPI_IO_KEY`,
+which points to a discontinued service. The collector requests one page per
+watched handle per run. All returned posts are billable, even if only the
+first ten are considered locally. Leave both unset for embedded posts only.
 
 **Model choice was benchmarked, not assumed.** `gemini-flash-latest` — the
 obvious pick — takes 47–62s on a real summarization prompt and would consume an

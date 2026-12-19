@@ -118,25 +118,38 @@ interface ApiTweet {
   likeCount?: number; retweetCount?: number; replyCount?: number;
 }
 
-export async function fetchViaTwitterApiIo(): Promise<XTierResult> {
+export async function fetchPaidTimelines(): Promise<XTierResult> {
   const t0 = Date.now();
-  const key = process.env.TWITTERAPI_IO_KEY;
+  const blipbird = process.env.BLIPBIRD_API_KEY?.trim();
+  const key = blipbird || process.env.TWITTERAPI_IO_KEY?.trim();
+  const tier = blipbird ? "blipbird" : "twitterapi.io";
+  const host = blipbird ? "api.blipbird.com" : "api.twitterapi.io";
   if (!key) {
     // Unconfigured, not broken: this tier is optional by design.
-    return { tier: "twitterapi.io", ok: true, skipped: true, items: [], latencyMs: 0 };
+    return { tier, ok: true, skipped: true, items: [], latencyMs: 0 };
   }
 
+  let failures = 0;
   const items: RawItem[] = [];
   try {
     for (const handle of WATCHED_HANDLES) {
       const res = await politeFetch(
-        `https://api.twitterapi.io/twitter/user/last_tweets?userName=${encodeURIComponent(handle)}&count=10`,
-        { headers: { "x-api-key": key, accept: "application/json" }, retries: 1 },
+        `https://${host}/twitter/user/last_tweets?userName=${encodeURIComponent(handle)}&count=10`,
+        { headers: { "x-api-key": key, accept: "application/json" }, retries: 1, redirect: "error" },
       );
-      if (!res.ok) continue;
-      const j = (await res.json()) as { data?: { tweets?: ApiTweet[] }; tweets?: ApiTweet[] };
-      const tweets = j.data?.tweets ?? j.tweets ?? [];
-      for (const t of tweets) {
+      // Credentials, quota and shutdown affect every handle. Don't repeat the same failure.
+      if ([401, 402, 403, 410, 429].includes(res.status)) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        failures++;
+        continue;
+      }
+      const j = (await res.json()) as { status?: string; data?: { tweets?: ApiTweet[] }; tweets?: ApiTweet[] };
+      const tweets = j.data?.tweets ?? j.tweets;
+      if (j.status === "error" || !Array.isArray(tweets)) {
+        failures++;
+        continue;
+      }
+      for (const t of tweets.slice(0, 10)) {
         const text: string = t.text ?? t.full_text ?? "";
         if (!text) continue;
         items.push({
@@ -149,13 +162,16 @@ export async function fetchViaTwitterApiIo(): Promise<XTierResult> {
           publisher: "X",
           publishedAt: t.createdAt ? new Date(t.createdAt) : undefined,
           social: { likes: t.likeCount ?? 0, reposts: t.retweetCount ?? 0, replies: t.replyCount ?? 0 },
-          raw: { tier: "twitterapi.io", handle, postId: String(t.id ?? "") },
+          raw: { tier, handle, postId: String(t.id ?? "") },
         });
       }
     }
-    return { tier: "twitterapi.io", ok: true, items, latencyMs: Date.now() - t0 };
+    return {
+      tier, ok: failures === 0, items, latencyMs: Date.now() - t0,
+      error: failures ? `${failures}/${WATCHED_HANDLES.length} timelines failed` : undefined,
+    };
   } catch (e) {
-    return { tier: "twitterapi.io", ok: false, items, latencyMs: Date.now() - t0, error: (e as Error).message };
+    return { tier, ok: false, items, latencyMs: Date.now() - t0, error: (e as Error).message };
   }
 }
 

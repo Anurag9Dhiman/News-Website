@@ -5,6 +5,7 @@ export interface FetchOpts {
   timeoutMs?: number;
   headers?: Record<string, string>;
   retries?: number;
+  redirect?: RequestRedirect;
 }
 
 /**
@@ -22,7 +23,7 @@ export async function politeFetch(url: string, opts: FetchOpts = {}): Promise<Re
       const res = await fetch(url, {
         headers: { "user-agent": UA, accept: "*/*", ...headers },
         signal: ctrl.signal,
-        redirect: "follow",
+        redirect: opts.redirect ?? "follow",
       });
       clearTimeout(timer);
 
